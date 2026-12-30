@@ -45,7 +45,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     name: "read",
     summary: "Read a chapter, verse, or single-chapter verse range",
-    usage: 'biblehub read "<passage>" [--translation <slug>] [--refresh] [--json]',
+    usage: 'biblehub read "<passage>" [--translation <slug>] [--parallel] [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
@@ -65,6 +65,12 @@ export const COMMANDS: readonly CommandSpec[] = [
           "Translation slug or alias (e.g. bsb, niv, esv, nasb, nasb95, kjv)",
       },
       {
+        name: "--parallel",
+        takesValue: false,
+        description:
+          "Compare a single verse across all available translations side by side",
+      },
+      {
         name: "--refresh",
         takesValue: false,
         description:
@@ -79,13 +85,31 @@ export const COMMANDS: readonly CommandSpec[] = [
     examples: [
       'biblehub read "John 1"',
       'biblehub read "John 1:1-5" --translation esv',
+      'biblehub read "John 1:1" --parallel',
       'biblehub read "Jude 4" --json',
     ],
+  },
+  {
+    name: "translations",
+    summary:
+      "List all supported BibleHub translations, testament coverage, and aliases",
+    usage: "biblehub translations [--json]",
+    arguments: [],
+    flags: [
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    examples: ["biblehub translations", "biblehub translations --json"],
   },
 ];
 
 export const HOME_NEXT_STEPS: readonly string[] = [
   'Run `biblehub read "John 1:1-5"` to read a passage in BSB',
+  'Run `biblehub read "John 1:1" --parallel` to compare translations side by side',
+  "Run `biblehub translations` to list supported translations and aliases",
   "Run `biblehub read --help` for options and examples",
 ];
 

@@ -63,3 +63,17 @@ export interface Passage {
 export interface ReadPassageOptions extends CoreOptions {
   translation?: string;
 }
+
+export interface ParallelRendering {
+  slug: string;
+  name: string;
+  text: string;
+}
+
+export interface ParallelPassage {
+  passage: string;
+  count: number;
+  translations: ParallelRendering[];
+}
+
+export type ReadParallelPassageOptions = CoreOptions;

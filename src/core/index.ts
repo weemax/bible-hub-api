@@ -25,7 +25,8 @@ export {
   type PageFetcher,
 } from "./http.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
-export { readPassage } from "./passage.js";
+export { parseParallelHtml } from "./parsers/parallel.js";
+export { readParallelPassage, readPassage } from "./passage.js";
 export {
   BOOKS,
   lookupBook,
@@ -36,6 +37,7 @@ export {
   DEFAULT_TRANSLATION_SLUG,
   findTranslationByUrlSlug,
   isTranslationSupportedForTestament,
+  listTranslations,
   resolveTranslation,
   TRANSLATIONS,
   type TranslationCoverage,
@@ -44,11 +46,14 @@ export {
 export type {
   CoreOptions,
   FetchLike,
+  ParallelPassage,
+  ParallelRendering,
   Passage,
   PassageFootnote,
   PassageHeading,
   PassageReference,
   PassageVerse,
+  ReadParallelPassageOptions,
   ReadPassageOptions,
   SleepLike,
   Testament,
