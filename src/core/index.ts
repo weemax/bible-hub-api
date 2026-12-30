@@ -1,4 +1,13 @@
 export {
+  analyzePassage,
+  analyzeVerse,
+  DEFAULT_MAX_ANALYZE_VERSES,
+} from "./analyze.js";
+export {
+  CHAPTER_VERSE_COUNTS,
+  getChapterVerseCount,
+} from "./chapter-verses.js";
+export {
   CACHE_HTML_DIRNAME,
   clearCache,
   createHtmlCache,
@@ -43,6 +52,12 @@ export {
   parseConcordanceHtml,
   type ParsedConcordance,
 } from "./parsers/concordance.js";
+export {
+  parseInterlinearHtml,
+  toPublicInterlinearToken,
+  type ParsedInterlinearToken,
+  type ParsedInterlinearVerse,
+} from "./parsers/interlinear.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
 export { parseParallelHtml } from "./parsers/parallel.js";
 export { readParallelPassage, readPassage } from "./passage.js";
@@ -68,6 +83,7 @@ export {
   type TranslationInfo,
 } from "./translations.js";
 export type {
+  AnalyzePassageOptions,
   CacheStatus,
   ClearCacheResult,
   ConcordanceEntry,
@@ -75,6 +91,8 @@ export type {
   CoreOptions,
   DefineStrongsOptions,
   FetchLike,
+  InterlinearLanguage,
+  InterlinearToken,
   LexicalSummary,
   LexiconEntry,
   LexiconSectionName,
@@ -84,6 +102,7 @@ export type {
   ParallelPassage,
   ParallelRendering,
   Passage,
+  PassageAnalysis,
   PassageFootnote,
   PassageHeading,
   PassageReference,
@@ -95,4 +114,5 @@ export type {
   SleepLike,
   Testament,
   TopicalLexiconSection,
+  VerseAnalysis,
 } from "./types.js";

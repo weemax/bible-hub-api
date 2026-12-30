@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
+import { analyzePassage } from "../core/analyze.js";
 import { clearCache, getCacheStatus } from "../core/cache.js";
 import { listOccurrences } from "../core/concordance.js";
 import { isBibleHubError } from "../core/errors.js";
@@ -340,6 +341,44 @@ export async function runCli(
           : {}),
       });
       writeStructured(stdout, passage, parsed.json);
+      return 0;
+    }
+
+    if (spec.name === "analyze") {
+      if (parsed.positionals.length === 0) {
+        writeError(stdout, parsed.json, "missing required <passage> argument", {
+          help: `Usage: ${spec.usage}`,
+        });
+        return 2;
+      }
+
+      if (parsed.positionals.length > 1) {
+        writeError(
+          stdout,
+          parsed.json,
+          `unexpected extra arguments for \`analyze\`: ${parsed.positionals.slice(1).join(" ")}`,
+          {
+            help: `Wrap multi-word passages in quotes, e.g. \`biblehub analyze "${parsed.positionals.join(" ")}"\`.`,
+          },
+        );
+        return 2;
+      }
+
+      const analysis = await analyzePassage(parsed.positionals[0]!, {
+        fetch: deps.fetch,
+        baseUrl: deps.baseUrl,
+        cacheDir: deps.cacheDir,
+        env,
+        homeDir: deps.homeDir,
+        full: Boolean(parsed.flags["full"]),
+        refresh: Boolean(parsed.flags["refresh"]),
+        maxConcurrency: deps.maxConcurrency,
+        maxRetries: deps.maxRetries,
+        retryBaseDelayMs: deps.retryBaseDelayMs,
+        retryMaxDelayMs: deps.retryMaxDelayMs,
+        sleep: deps.sleep,
+      });
+      writeStructured(stdout, analysis, parsed.json);
       return 0;
     }
 
