@@ -57,3 +57,16 @@ export interface Passage {
 export interface ReadPassageOptions extends CoreOptions {
   translation?: string;
 }
+
+export interface CacheStatus {
+  cache_dir: string;
+  page_count: number;
+  total_bytes: number;
+}
+
+export interface ClearCacheResult {
+  cache_dir: string;
+  removed_count: number;
+  removed_bytes: number;
+  path_prefix?: string;
+}

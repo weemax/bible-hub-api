@@ -1,9 +1,12 @@
 export {
   CACHE_HTML_DIRNAME,
+  clearCache,
   createHtmlCache,
+  getCacheStatus,
   normalizeCacheKey,
   resolveCacheDir,
   type CacheDirOptions,
+  type ClearCacheOptions,
   type HtmlCache,
 } from "./cache.js";
 export {
@@ -28,6 +31,8 @@ export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
 export { readPassage } from "./passage.js";
 export { parsePassageReference, type BookMetadata } from "./reference.js";
 export type {
+  CacheStatus,
+  ClearCacheResult,
   CoreOptions,
   FetchLike,
   Passage,
