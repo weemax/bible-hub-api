@@ -363,12 +363,15 @@ export async function runCli(
         return 2;
       }
 
+      const sectionFlag = parsed.flags["section"];
       const entry = await defineStrongs(parsed.positionals[0]!, {
         fetch: deps.fetch,
         baseUrl: deps.baseUrl,
         cacheDir: deps.cacheDir,
         env,
         homeDir: deps.homeDir,
+        full: Boolean(parsed.flags["full"]),
+        ...(typeof sectionFlag === "string" ? { section: sectionFlag } : {}),
         refresh: Boolean(parsed.flags["refresh"]),
         maxConcurrency: deps.maxConcurrency,
         maxRetries: deps.maxRetries,

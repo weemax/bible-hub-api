@@ -341,9 +341,15 @@ export function parseLexiconHtml(
     );
   }
 
+  const baseEntry =
+    strongs.suffix !== undefined
+      ? `${strongs.language === "greek" ? "G" : "H"}${strongs.number}`
+      : undefined;
+
   const entry: LexiconEntry = {
     strongs: strongs.canonical,
     language: strongs.language,
+    ...(baseEntry !== undefined ? { base_entry: baseEntry } : {}),
   };
 
   let recognizedCount = 0;
