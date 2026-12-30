@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
+import { listOccurrences } from "../core/concordance.js";
 import { isBibleHubError } from "../core/errors.js";
 import { readPassage } from "../core/passage.js";
 import { resolveTranslation } from "../core/translations.js";
@@ -171,6 +172,81 @@ export async function runCli(
           : {}),
       });
       writeStructured(stdout, passage, parsed.json);
+      return 0;
+    }
+
+    if (spec.name === "occurrences") {
+      if (parsed.positionals.length === 0) {
+        writeError(stdout, parsed.json, "missing required <strongs> argument", {
+          help: `Usage: ${spec.usage}`,
+        });
+        return 2;
+      }
+
+      if (parsed.positionals.length > 1) {
+        writeError(
+          stdout,
+          parsed.json,
+          `unexpected extra arguments for \`occurrences\`: ${parsed.positionals.slice(1).join(" ")}`,
+          {
+            help: `Usage: ${spec.usage}`,
+          },
+        );
+        return 2;
+      }
+
+      const rawLimit = parsed.flags["limit"];
+      let limit: number | undefined;
+      if (typeof rawLimit === "string") {
+        if (!/^\d+$/.test(rawLimit)) {
+          writeError(
+            stdout,
+            parsed.json,
+            `invalid --limit value "${rawLimit}": expected a positive integer`,
+            {
+              help: `Specify a positive integer for --limit, e.g. \`biblehub occurrences ${parsed.positionals[0]!} --limit 25\`.`,
+            },
+          );
+          return 2;
+        }
+        limit = Number.parseInt(rawLimit, 10);
+      }
+
+      const rawOffset = parsed.flags["offset"];
+      let offset: number | undefined;
+      if (typeof rawOffset === "string") {
+        if (!/^\d+$/.test(rawOffset)) {
+          writeError(
+            stdout,
+            parsed.json,
+            `invalid --offset value "${rawOffset}": expected a non-negative integer`,
+            {
+              help: `Specify a non-negative integer for --offset, e.g. \`biblehub occurrences ${parsed.positionals[0]!} --offset 0\`.`,
+            },
+          );
+          return 2;
+        }
+        offset = Number.parseInt(rawOffset, 10);
+      }
+
+      const bookFlag = parsed.flags["book"];
+      const concordance = await listOccurrences(parsed.positionals[0]!, {
+        fetch: deps.fetch,
+        baseUrl: deps.baseUrl,
+        cacheDir: deps.cacheDir,
+        env,
+        homeDir: deps.homeDir,
+        refresh: Boolean(parsed.flags["refresh"]),
+        maxConcurrency: deps.maxConcurrency,
+        maxRetries: deps.maxRetries,
+        retryBaseDelayMs: deps.retryBaseDelayMs,
+        retryMaxDelayMs: deps.retryMaxDelayMs,
+        sleep: deps.sleep,
+        ...(limit !== undefined ? { limit } : {}),
+        ...(offset !== undefined ? { offset } : {}),
+        ...(typeof bookFlag === "string" ? { book: bookFlag } : {}),
+      });
+      writeStructured(stdout, concordance, parsed.json);
       return 0;
     }
 

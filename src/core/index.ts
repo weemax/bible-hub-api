@@ -13,6 +13,11 @@ export {
   type BibleHubErrorOptions,
 } from "./errors.js";
 export {
+  DEFAULT_OCCURRENCES_LIMIT,
+  DEFAULT_OCCURRENCES_OFFSET,
+  listOccurrences,
+} from "./concordance.js";
+export {
   createPageFetcher,
   DEFAULT_BASE_URL,
   DEFAULT_MAX_CONCURRENCY,
@@ -25,6 +30,10 @@ export {
   type PageFetcher,
 } from "./http.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
+export {
+  parseConcordanceHtml,
+  type ParsedConcordance,
+} from "./parsers/concordance.js";
 export { readPassage } from "./passage.js";
 export {
   BOOKS,
@@ -32,6 +41,11 @@ export {
   parsePassageReference,
   type BookMetadata,
 } from "./reference.js";
+export {
+  parseStrongsNumber,
+  type StrongsLanguage,
+  type StrongsNumber,
+} from "./strongs.js";
 export {
   DEFAULT_TRANSLATION_SLUG,
   findTranslationByUrlSlug,
@@ -42,8 +56,11 @@ export {
   type TranslationInfo,
 } from "./translations.js";
 export type {
+  ConcordanceEntry,
+  ConcordanceOccurrence,
   CoreOptions,
   FetchLike,
+  ListOccurrencesOptions,
   Passage,
   PassageFootnote,
   PassageHeading,
