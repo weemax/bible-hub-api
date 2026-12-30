@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import { clearCache, getCacheStatus } from "../core/cache.js";
 import { isBibleHubError } from "../core/errors.js";
 import { defineStrongs } from "../core/lexicon.js";
-import { readPassage } from "../core/passage.js";
-import { resolveTranslation } from "../core/translations.js";
+import { readParallelPassage, readPassage } from "../core/passage.js";
+import { listTranslations, resolveTranslation } from "../core/translations.js";
 import type { FetchLike, SleepLike } from "../core/types.js";
 import { VERSION } from "../version.js";
 import { parseCommandArgs } from "./args.js";
@@ -56,6 +56,14 @@ function writeError(
   writeStructured(stdout, payload, asJson);
 }
 
+function resolveDefaultTranslationLabel(env: NodeJS.ProcessEnv): string {
+  try {
+    return resolveTranslation(undefined, env).code;
+  } catch {
+    return env["BIBLEHUB_TRANSLATION"]?.trim() || DEFAULT_TRANSLATION;
+  }
+}
+
 export async function runCli(
   argv: readonly string[],
   deps: CliDependencies = {},
@@ -97,14 +105,6 @@ export async function runCli(
       return 0;
     }
 
-    let defaultTranslation = DEFAULT_TRANSLATION;
-    try {
-      defaultTranslation = resolveTranslation(undefined, env).code;
-    } catch {
-      defaultTranslation =
-        env["BIBLEHUB_TRANSLATION"]?.trim() || DEFAULT_TRANSLATION;
-    }
-
     const cacheStatus = await getCacheStatus({
       cacheDir: deps.cacheDir,
       env,
@@ -114,7 +114,7 @@ export async function runCli(
     const homeView = {
       bin: collapseHomePath(resolvedBinPath, homeDir),
       description: CLI_DESCRIPTION,
-      default_translation: defaultTranslation,
+      default_translation: resolveDefaultTranslationLabel(env),
       cache: {
         dir: collapseHomePath(cacheStatus.cache_dir, homeDir),
         pages: cacheStatus.page_count,
@@ -295,7 +295,21 @@ export async function runCli(
       }
 
       const translationFlag = parsed.flags["translation"];
-      const passage = await readPassage(parsed.positionals[0]!, {
+      const parallelFlag = Boolean(parsed.flags["parallel"]);
+
+      if (parallelFlag && typeof translationFlag === "string") {
+        writeError(
+          stdout,
+          parsed.json,
+          "cannot combine --parallel with --translation",
+          {
+            help: 'Use either `--parallel` to compare all translations or `--translation <slug>` to read a single translation.',
+          },
+        );
+        return 2;
+      }
+
+      const sharedCoreOptions = {
         fetch: deps.fetch,
         baseUrl: deps.baseUrl,
         cacheDir: deps.cacheDir,
@@ -307,6 +321,19 @@ export async function runCli(
         retryBaseDelayMs: deps.retryBaseDelayMs,
         retryMaxDelayMs: deps.retryMaxDelayMs,
         sleep: deps.sleep,
+      };
+
+      if (parallelFlag) {
+        const parallel = await readParallelPassage(
+          parsed.positionals[0]!,
+          sharedCoreOptions,
+        );
+        writeStructured(stdout, parallel, parsed.json);
+        return 0;
+      }
+
+      const passage = await readPassage(parsed.positionals[0]!, {
+        ...sharedCoreOptions,
         ...(typeof translationFlag === "string"
           ? { translation: translationFlag }
           : {}),
@@ -349,6 +376,41 @@ export async function runCli(
         sleep: deps.sleep,
       });
       writeStructured(stdout, entry, parsed.json);
+      return 0;
+    }
+
+    if (spec.name === "translations") {
+      if (parsed.positionals.length > 0) {
+        writeError(
+          stdout,
+          parsed.json,
+          `unexpected arguments for \`translations\`: ${parsed.positionals.join(" ")}`,
+          {
+            help: `Usage: ${spec.usage}`,
+          },
+        );
+        return 2;
+      }
+
+      const translations = listTranslations();
+      writeStructured(
+        stdout,
+        {
+          default_translation: resolveDefaultTranslationLabel(env),
+          count: translations.length,
+          translations: translations.map((t) => ({
+            slug: t.slug,
+            name: t.name,
+            coverage: t.coverage,
+            aliases: [...t.aliases],
+          })),
+          help: [
+            'Run `biblehub read "<passage>" --translation <slug>` to read in a specific translation',
+            "Note: `--translation nasb` / `nasb2020` selects NASB 2020 (`nasb_`); use `--translation nasb95` for NASB 1995 (`nasb`)",
+          ],
+        },
+        parsed.json,
+      );
       return 0;
     }
 

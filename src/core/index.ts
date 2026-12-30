@@ -30,7 +30,8 @@ export {
 export { defineStrongs } from "./lexicon.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
-export { readPassage } from "./passage.js";
+export { parseParallelHtml } from "./parsers/parallel.js";
+export { readParallelPassage, readPassage } from "./passage.js";
 export {
   BOOKS,
   lookupBook,
@@ -46,6 +47,7 @@ export {
   DEFAULT_TRANSLATION_SLUG,
   findTranslationByUrlSlug,
   isTranslationSupportedForTestament,
+  listTranslations,
   resolveTranslation,
   TRANSLATIONS,
   type TranslationCoverage,
@@ -61,11 +63,14 @@ export type {
   LexiconEntry,
   NasExhaustiveConcordance,
   NasTranslationCount,
+  ParallelPassage,
+  ParallelRendering,
   Passage,
   PassageFootnote,
   PassageHeading,
   PassageReference,
   PassageVerse,
+  ReadParallelPassageOptions,
   ReadPassageOptions,
   ScholarlyLexiconSection,
   ScholarlyLexiconSource,
