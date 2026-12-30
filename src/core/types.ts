@@ -20,9 +20,12 @@ export interface CoreOptions {
   sleep?: SleepLike;
 }
 
+export type Testament = "ot" | "nt";
+
 export interface PassageReference {
   bookSlug: string;
   bookName: string;
+  testament: Testament;
   chapter: number;
   startVerse?: number;
   endVerse?: number;
@@ -37,6 +40,7 @@ export interface PassageHeading {
 export interface PassageVerse {
   verse: number;
   text: string;
+  omitted?: true;
 }
 
 export interface PassageFootnote {
@@ -51,7 +55,9 @@ export interface Passage {
   translation_name: string;
   headings: PassageHeading[];
   verses: PassageVerse[];
+  omitted_verses?: number[];
   footnotes: PassageFootnote[];
+  note?: string;
 }
 
 export interface ReadPassageOptions extends CoreOptions {

@@ -28,12 +28,26 @@ export { defineStrongs } from "./lexicon.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
 export { readPassage } from "./passage.js";
-export { parsePassageReference, type BookMetadata } from "./reference.js";
+export {
+  BOOKS,
+  lookupBook,
+  parsePassageReference,
+  type BookMetadata,
+} from "./reference.js";
 export {
   parseStrongsNumber,
   type ParsedStrongsNumber,
   type StrongsLanguage,
 } from "./strongs.js";
+export {
+  DEFAULT_TRANSLATION_SLUG,
+  findTranslationByUrlSlug,
+  isTranslationSupportedForTestament,
+  resolveTranslation,
+  TRANSLATIONS,
+  type TranslationCoverage,
+  type TranslationInfo,
+} from "./translations.js";
 export type {
   CoreOptions,
   DefineStrongsOptions,
@@ -51,5 +65,6 @@ export type {
   ScholarlyLexiconSection,
   ScholarlyLexiconSource,
   SleepLike,
+  Testament,
   TopicalLexiconSection,
 } from "./types.js";
