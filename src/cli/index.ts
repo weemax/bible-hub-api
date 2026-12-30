@@ -365,6 +365,7 @@ export async function runCli(
       }
 
       const includeFlag = parsed.flags["include"];
+      const wordFlag = parsed.flags["word"];
       const analysis = await analyzePassage(parsed.positionals[0]!, {
         fetch: deps.fetch,
         baseUrl: deps.baseUrl,
@@ -372,6 +373,8 @@ export async function runCli(
         env,
         homeDir: deps.homeDir,
         ...(typeof includeFlag === "string" ? { include: includeFlag } : {}),
+        ...(typeof wordFlag === "string" ? { word: wordFlag } : {}),
+        define: Boolean(parsed.flags["define"]),
         full: Boolean(parsed.flags["full"]),
         refresh: Boolean(parsed.flags["refresh"]),
         maxConcurrency: deps.maxConcurrency,

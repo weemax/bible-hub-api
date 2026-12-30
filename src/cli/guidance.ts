@@ -95,7 +95,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary:
       "Analyze a verse or passage into ordered original-language interlinear tokens",
     usage:
-      'biblehub analyze "<passage>" [--include text,lexicon] [--full] [--refresh] [--json]',
+      'biblehub analyze "<passage>" [--include text,lexicon] [--word "<term>"] [--define] [--full] [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
@@ -111,6 +111,19 @@ export const COMMANDS: readonly CommandSpec[] = [
         valuePlaceholder: "<views>",
         description:
           "Attach supplementary verse views: text (critical Greek/Hebrew editions), lexicon (NASB/KJV lexicon tables); comma-separated allowed",
+      },
+      {
+        name: "--word",
+        takesValue: true,
+        valuePlaceholder: '"<term>"',
+        description:
+          'Filter interlinear tokens by English gloss, transliteration, or Greek/Hebrew script (case- and diacritic-insensitive)',
+      },
+      {
+        name: "--define",
+        takesValue: false,
+        description:
+          "Fetch and attach deduplicated Lexicon Entries for tokens matched by --word (requires --word; respects default lexicon truncation)",
       },
       {
         name: "--full",
@@ -134,6 +147,8 @@ export const COMMANDS: readonly CommandSpec[] = [
       'biblehub analyze "John 1:1"',
       'biblehub analyze "John 1:1" --include text,lexicon',
       'biblehub analyze "Genesis 1:1" --include text',
+      'biblehub analyze "John 1:1" --word "Word" --define',
+      'biblehub analyze "Genesis 1:1" --word "bereshit" --define',
       'biblehub analyze "John 1:1-3" --json',
       'biblehub analyze "John 1" --full',
     ],

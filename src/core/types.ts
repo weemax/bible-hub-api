@@ -114,12 +114,24 @@ export interface VerseAnalysis {
   lexicon?: VerseLexicon;
 }
 
+export interface AvailableWord {
+  gloss: string;
+  transliteration: string;
+  surface: string;
+  strongs: string;
+}
+
 export interface PassageAnalysis {
   passage: string;
+  word?: string;
   total_verses: number;
   verses_returned: number;
+  matched_tokens?: number;
   truncated?: true;
   verses: VerseAnalysis[];
+  definitions?: LexiconEntry[];
+  message?: string;
+  available_words?: AvailableWord[];
   help?: string;
 }
 
@@ -129,6 +141,8 @@ export interface AnalyzePassageOptions extends CoreOptions {
   full?: boolean;
   maxVerses?: number;
   include?: AnalyzeIncludeView | string | readonly string[];
+  word?: string;
+  define?: boolean;
 }
 
 export interface ParallelRendering {
