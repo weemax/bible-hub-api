@@ -20,6 +20,7 @@ export interface CommandSpec {
   arguments: readonly CommandArgumentSpec[];
   flags: readonly CommandFlagSpec[];
   examples: readonly string[];
+  subcommands?: readonly CommandSpec[];
 }
 
 export const CLI_NAME = "biblehub";
@@ -45,7 +46,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     name: "read",
     summary: "Read a chapter, verse, or single-chapter verse range",
-    usage: 'biblehub read "<passage>" [--translation <slug>] [--refresh] [--json]',
+    usage: 'biblehub read "<passage>" [--translation <slug>] [--parallel] [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
@@ -65,6 +66,12 @@ export const COMMANDS: readonly CommandSpec[] = [
           "Translation slug or alias (e.g. bsb, niv, esv, nasb, nasb95, kjv)",
       },
       {
+        name: "--parallel",
+        takesValue: false,
+        description:
+          "Compare a single verse across all available translations side by side",
+      },
+      {
         name: "--refresh",
         takesValue: false,
         description:
@@ -79,6 +86,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     examples: [
       'biblehub read "John 1"',
       'biblehub read "John 1:1-5" --translation esv',
+      'biblehub read "John 1:1" --parallel',
       'biblehub read "Jude 4" --json',
     ],
   },
@@ -128,16 +136,157 @@ export const COMMANDS: readonly CommandSpec[] = [
       "biblehub define H7225 --full --json",
     ],
   },
+  {
+    name: "occurrences",
+    summary:
+      "List biblical occurrences of a Strong's Number with pagination and book filtering",
+    usage:
+      "biblehub occurrences <strongs> [--limit 25] [--offset 0] [--book <book>] [--refresh] [--json]",
+    arguments: [
+      {
+        name: "strongs",
+        required: true,
+        description: "Greek or Hebrew Strong's Number (e.g. G3056, H7225)",
+      },
+    ],
+    flags: [
+      {
+        name: "--limit",
+        takesValue: true,
+        valuePlaceholder: "<n>",
+        defaultValue: "25",
+        description: "Maximum number of occurrences to return (positive integer)",
+      },
+      {
+        name: "--offset",
+        takesValue: true,
+        valuePlaceholder: "<n>",
+        defaultValue: "0",
+        description: "Number of occurrences to skip (non-negative integer)",
+      },
+      {
+        name: "--book",
+        takesValue: true,
+        valuePlaceholder: "<book>",
+        description:
+          'Filter occurrences to a single canonical book (e.g. john, "1 cor", genesis)',
+      },
+      {
+        name: "--refresh",
+        takesValue: false,
+        description:
+          "Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache",
+      },
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    examples: [
+      "biblehub occurrences G3056",
+      "biblehub occurrences G3056 --book john --limit 10",
+      "biblehub occurrences H7225 --offset 25 --limit 25",
+    ],
+  },
+  {
+    name: "translations",
+    summary:
+      "List all supported BibleHub translations, testament coverage, and aliases",
+    usage: "biblehub translations [--json]",
+    arguments: [],
+    flags: [
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    examples: ["biblehub translations", "biblehub translations --json"],
+  },
+  {
+    name: "cache",
+    summary: "Inspect or purge the permanent local HTML cache",
+    usage: "biblehub cache <status|clear> [flags]",
+    arguments: [],
+    flags: [
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    subcommands: [
+      {
+        name: "status",
+        summary: "Report cache directory path, cached page count, and total disk size",
+        usage: "biblehub cache status [--json]",
+        arguments: [],
+        flags: [
+          {
+            name: "--json",
+            takesValue: false,
+            description: "Output structured JSON instead of TOON",
+          },
+        ],
+        examples: [
+          "biblehub cache status",
+          "biblehub cache status --json",
+        ],
+      },
+      {
+        name: "clear",
+        summary: "Remove all cached HTML pages or only entries matching a path prefix",
+        usage: "biblehub cache clear [--path <prefix>] [--json]",
+        arguments: [],
+        flags: [
+          {
+            name: "--path",
+            takesValue: true,
+            valuePlaceholder: "<prefix>",
+            description:
+              'Delete only cached entries matching a relative path prefix (e.g. "bsb/john" or "greek/3056")',
+          },
+          {
+            name: "--json",
+            takesValue: false,
+            description: "Output structured JSON instead of TOON",
+          },
+        ],
+        examples: [
+          "biblehub cache clear",
+          "biblehub cache clear --path bsb/john",
+          "biblehub cache clear --path greek/3056 --json",
+        ],
+      },
+    ],
+    examples: [
+      "biblehub cache status",
+      "biblehub cache clear",
+      "biblehub cache clear --path bsb/john",
+    ],
+  },
 ];
 
 export const HOME_NEXT_STEPS: readonly string[] = [
   'Run `biblehub read "John 1:1-5"` to read a passage in BSB',
+  'Run `biblehub read "John 1:1" --parallel` to compare translations side by side',
   "Run `biblehub define G3056` to inspect a Greek or Hebrew Lexicon Entry",
+  "Run `biblehub occurrences G3056` to list biblical occurrences of a Strong's Number",
+  "Run `biblehub translations` to list supported translations and aliases",
+  "Run `biblehub cache status` to inspect the local HTML cache",
   "Run `biblehub read --help` for options and examples",
 ];
 
 export function findCommandSpec(name: string): CommandSpec | undefined {
   return COMMANDS.find((cmd) => cmd.name === name);
+}
+
+export function findSubcommandSpec(
+  parent: CommandSpec,
+  name: string,
+): CommandSpec | undefined {
+  return parent.subcommands?.find((sub) => sub.name === name);
 }
 
 export function formatValidFlags(flags: readonly CommandFlagSpec[]): string {
@@ -148,16 +297,35 @@ export function formatValidFlags(flags: readonly CommandFlagSpec[]): string {
   return `${names.join(", ")} (--help always allowed)`;
 }
 
-export function buildCommandHelp(spec: CommandSpec): Record<string, unknown> {
+export function buildCommandHelp(
+  spec: CommandSpec,
+  parentName?: string,
+): Record<string, unknown> {
+  const fullCommand = parentName
+    ? `${CLI_NAME} ${parentName} ${spec.name}`
+    : `${CLI_NAME} ${spec.name}`;
   return {
-    command: `${CLI_NAME} ${spec.name}`,
+    command: fullCommand,
     summary: spec.summary,
     usage: spec.usage,
-    arguments: spec.arguments.map((arg) => ({
-      name: arg.name,
-      required: arg.required,
-      description: arg.description,
-    })),
+    ...(spec.subcommands && spec.subcommands.length > 0
+      ? {
+          subcommands: spec.subcommands.map((sub) => ({
+            name: sub.name,
+            summary: sub.summary,
+            usage: sub.usage,
+          })),
+        }
+      : {}),
+    ...(spec.arguments.length > 0
+      ? {
+          arguments: spec.arguments.map((arg) => ({
+            name: arg.name,
+            required: arg.required,
+            description: arg.description,
+          })),
+        }
+      : { arguments: [] }),
     flags: [
       ...spec.flags.map((flag) => ({
         flag: flag.valuePlaceholder

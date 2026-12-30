@@ -1,11 +1,19 @@
 export {
   CACHE_HTML_DIRNAME,
+  clearCache,
   createHtmlCache,
+  getCacheStatus,
   normalizeCacheKey,
   resolveCacheDir,
   type CacheDirOptions,
+  type ClearCacheOptions,
   type HtmlCache,
 } from "./cache.js";
+export {
+  DEFAULT_OCCURRENCES_LIMIT,
+  DEFAULT_OCCURRENCES_OFFSET,
+  listOccurrences,
+} from "./concordance.js";
 export {
   BibleHubError,
   isBibleHubError,
@@ -31,8 +39,13 @@ export {
   parseLexiconSections,
 } from "./lexicon.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
+export {
+  parseConcordanceHtml,
+  type ParsedConcordance,
+} from "./parsers/concordance.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
-export { readPassage } from "./passage.js";
+export { parseParallelHtml } from "./parsers/parallel.js";
+export { readParallelPassage, readPassage } from "./passage.js";
 export {
   BOOKS,
   lookupBook,
@@ -48,25 +61,34 @@ export {
   DEFAULT_TRANSLATION_SLUG,
   findTranslationByUrlSlug,
   isTranslationSupportedForTestament,
+  listTranslations,
   resolveTranslation,
   TRANSLATIONS,
   type TranslationCoverage,
   type TranslationInfo,
 } from "./translations.js";
 export type {
+  CacheStatus,
+  ClearCacheResult,
+  ConcordanceEntry,
+  ConcordanceOccurrence,
   CoreOptions,
   DefineStrongsOptions,
   FetchLike,
   LexicalSummary,
   LexiconEntry,
   LexiconSectionName,
+  ListOccurrencesOptions,
   NasExhaustiveConcordance,
   NasTranslationCount,
+  ParallelPassage,
+  ParallelRendering,
   Passage,
   PassageFootnote,
   PassageHeading,
   PassageReference,
   PassageVerse,
+  ReadParallelPassageOptions,
   ReadPassageOptions,
   ScholarlyLexiconSection,
   ScholarlyLexiconSource,

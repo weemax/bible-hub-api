@@ -4,6 +4,7 @@ export type BibleHubErrorCode =
   | "INVALID_STRONGS"
   | "INVALID_SECTION"
   | "UNKNOWN_TRANSLATION"
+  | "INVALID_CACHE_PATH"
   | "PASSAGE_NOT_FOUND"
   | "STRONGS_NOT_FOUND"
   | "TRANSLATION_UNSUPPORTED"
@@ -16,6 +17,7 @@ const VALIDATION_ERROR_CODES = new Set<BibleHubErrorCode>([
   "INVALID_STRONGS",
   "INVALID_SECTION",
   "UNKNOWN_TRANSLATION",
+  "INVALID_CACHE_PATH",
 ]);
 
 export interface BibleHubErrorOptions {
