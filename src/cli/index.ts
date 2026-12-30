@@ -364,12 +364,15 @@ export async function runCli(
         return 2;
       }
 
+      const wordFlag = parsed.flags["word"];
       const analysis = await analyzePassage(parsed.positionals[0]!, {
         fetch: deps.fetch,
         baseUrl: deps.baseUrl,
         cacheDir: deps.cacheDir,
         env,
         homeDir: deps.homeDir,
+        ...(typeof wordFlag === "string" ? { word: wordFlag } : {}),
+        define: Boolean(parsed.flags["define"]),
         full: Boolean(parsed.flags["full"]),
         refresh: Boolean(parsed.flags["refresh"]),
         maxConcurrency: deps.maxConcurrency,

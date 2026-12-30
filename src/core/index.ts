@@ -82,8 +82,13 @@ export {
   type TranslationCoverage,
   type TranslationInfo,
 } from "./translations.js";
+export {
+  filterInterlinearTokens,
+  matchesInterlinearToken,
+} from "./word-match.js";
 export type {
   AnalyzePassageOptions,
+  AvailableWord,
   CacheStatus,
   ClearCacheResult,
   ConcordanceEntry,

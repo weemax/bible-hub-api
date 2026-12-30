@@ -94,7 +94,8 @@ export const COMMANDS: readonly CommandSpec[] = [
     name: "analyze",
     summary:
       "Analyze a verse or passage into ordered original-language interlinear tokens",
-    usage: 'biblehub analyze "<passage>" [--full] [--refresh] [--json]',
+    usage:
+      'biblehub analyze "<passage>" [--word "<term>"] [--define] [--full] [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
@@ -104,6 +105,19 @@ export const COMMANDS: readonly CommandSpec[] = [
       },
     ],
     flags: [
+      {
+        name: "--word",
+        takesValue: true,
+        valuePlaceholder: '"<term>"',
+        description:
+          'Filter interlinear tokens by English gloss, transliteration, or Greek/Hebrew script (case- and diacritic-insensitive)',
+      },
+      {
+        name: "--define",
+        takesValue: false,
+        description:
+          "Fetch and attach deduplicated Lexicon Entries for tokens matched by --word (requires --word; respects default lexicon truncation)",
+      },
       {
         name: "--full",
         takesValue: false,
@@ -124,7 +138,8 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [
       'biblehub analyze "John 1:1"',
-      'biblehub analyze "Genesis 1:1"',
+      'biblehub analyze "John 1:1" --word "Word" --define',
+      'biblehub analyze "Genesis 1:1" --word "bereshit" --define',
       'biblehub analyze "John 1:1-3" --json',
       'biblehub analyze "John 1" --full',
     ],
