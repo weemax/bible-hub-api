@@ -90,6 +90,37 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
   },
   {
+    name: "define",
+    summary: "Look up a Lexicon Entry by Greek or Hebrew Strong's Number",
+    usage: "biblehub define <strongs> [--refresh] [--json]",
+    arguments: [
+      {
+        name: "strongs",
+        required: true,
+        description:
+          "Strong's Number prefixed with G (Greek) or H (Hebrew/Aramaic), e.g. G3056, H7225",
+      },
+    ],
+    flags: [
+      {
+        name: "--refresh",
+        takesValue: false,
+        description:
+          "Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache",
+      },
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    examples: [
+      "biblehub define G3056",
+      "biblehub define H7225",
+      "biblehub define G3056 --json",
+    ],
+  },
+  {
     name: "translations",
     summary:
       "List all supported BibleHub translations, testament coverage, and aliases",
@@ -109,6 +140,7 @@ export const COMMANDS: readonly CommandSpec[] = [
 export const HOME_NEXT_STEPS: readonly string[] = [
   'Run `biblehub read "John 1:1-5"` to read a passage in BSB',
   'Run `biblehub read "John 1:1" --parallel` to compare translations side by side',
+  "Run `biblehub define G3056` to inspect a Greek or Hebrew Lexicon Entry",
   "Run `biblehub translations` to list supported translations and aliases",
   "Run `biblehub read --help` for options and examples",
 ];
