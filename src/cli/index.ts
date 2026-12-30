@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { isBibleHubError } from "../core/errors.js";
+import { defineStrongs } from "../core/lexicon.js";
 import { readPassage } from "../core/passage.js";
 import type { FetchLike, SleepLike } from "../core/types.js";
 import { VERSION } from "../version.js";
@@ -158,6 +159,43 @@ export async function runCli(
         sleep: deps.sleep,
       });
       writeStructured(stdout, passage, parsed.json);
+      return 0;
+    }
+
+    if (spec.name === "define") {
+      if (parsed.positionals.length === 0) {
+        writeError(stdout, parsed.json, "missing required <strongs> argument", {
+          help: `Usage: ${spec.usage}`,
+        });
+        return 2;
+      }
+
+      if (parsed.positionals.length > 1) {
+        writeError(
+          stdout,
+          parsed.json,
+          `unexpected extra arguments for \`define\`: ${parsed.positionals.slice(1).join(" ")}`,
+          {
+            help: `Usage: ${spec.usage}`,
+          },
+        );
+        return 2;
+      }
+
+      const entry = await defineStrongs(parsed.positionals[0]!, {
+        fetch: deps.fetch,
+        baseUrl: deps.baseUrl,
+        cacheDir: deps.cacheDir,
+        env: deps.env,
+        homeDir: deps.homeDir,
+        refresh: Boolean(parsed.flags["refresh"]),
+        maxConcurrency: deps.maxConcurrency,
+        maxRetries: deps.maxRetries,
+        retryBaseDelayMs: deps.retryBaseDelayMs,
+        retryMaxDelayMs: deps.retryMaxDelayMs,
+        sleep: deps.sleep,
+      });
+      writeStructured(stdout, entry, parsed.json);
       return 0;
     }
 
