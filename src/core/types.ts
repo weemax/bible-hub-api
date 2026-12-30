@@ -95,3 +95,135 @@ export interface AnalyzePassageOptions extends CoreOptions {
   full?: boolean;
   maxVerses?: number;
 }
+
+export interface ParallelRendering {
+  slug: string;
+  name: string;
+  text: string;
+}
+
+export interface ParallelPassage {
+  passage: string;
+  count: number;
+  translations: ParallelRendering[];
+}
+
+export type ReadParallelPassageOptions = CoreOptions;
+
+export interface LexicalSummary {
+  title?: string;
+  original_word?: string;
+  part_of_speech?: string;
+  transliteration?: string;
+  pronunciation?: string;
+  phonetic_spelling?: string;
+  kjv?: string;
+  nasb?: string;
+  word_origin?: string;
+  definition?: string;
+}
+
+export interface NasTranslationCount {
+  rendering: string;
+  count: number;
+}
+
+export interface NasExhaustiveConcordance {
+  word_origin?: string;
+  definition?: string;
+  translations: NasTranslationCount[];
+}
+
+export type ScholarlyLexiconSource =
+  | "Thayer's Greek Lexicon"
+  | "Brown-Driver-Briggs";
+
+export interface ScholarlyLexiconSection {
+  source: ScholarlyLexiconSource;
+  text: string;
+  total_chars: number;
+  truncated?: boolean;
+}
+
+export interface TopicalLexiconSection {
+  text: string;
+  total_chars: number;
+  truncated?: boolean;
+}
+
+export type LexiconSectionName =
+  | "summary"
+  | "strongs"
+  | "helps"
+  | "nas"
+  | "lexicon"
+  | "topical"
+  | "all";
+
+export interface LexiconEntry {
+  strongs: string;
+  language: "greek" | "hebrew";
+  base_entry?: string;
+  summary?: LexicalSummary;
+  strongs_concordance?: string;
+  helps_word_studies?: string;
+  nas_concordance?: NasExhaustiveConcordance;
+  lexicon?: ScholarlyLexiconSection;
+  topical_lexicon?: TopicalLexiconSection;
+  forms_and_transliterations?: string[];
+  note?: string;
+  help?: string[];
+}
+
+export interface DefineStrongsOptions extends CoreOptions {
+  full?: boolean;
+  section?: LexiconSectionName | string | readonly string[];
+}
+
+export interface ConcordanceOccurrence {
+  reference: string;
+  book: string;
+  morphology?: string;
+  original: string;
+  nas?: string;
+  kjv?: string;
+  int?: string;
+}
+
+export interface ConcordanceEntry {
+  strongs: string;
+  language: "greek" | "hebrew";
+  word?: string;
+  transliteration?: string;
+  total_occurrences: number;
+  available_occurrences: number;
+  book?: string;
+  book_name?: string;
+  filtered_occurrences?: number;
+  offset: number;
+  limit: number;
+  returned: number;
+  occurrences: ConcordanceOccurrence[];
+  message?: string;
+  note?: string;
+  help?: string;
+}
+
+export interface ListOccurrencesOptions extends CoreOptions {
+  limit?: number;
+  offset?: number;
+  book?: string;
+}
+
+export interface CacheStatus {
+  cache_dir: string;
+  page_count: number;
+  total_bytes: number;
+}
+
+export interface ClearCacheResult {
+  cache_dir: string;
+  removed_count: number;
+  removed_bytes: number;
+  path_prefix?: string;
+}
