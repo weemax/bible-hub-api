@@ -118,7 +118,11 @@ export function parseCommandArgs(
       }
 
       const next = argv[i + 1];
-      if (next === undefined || (next.startsWith("-") && next !== "-")) {
+      if (
+        next === undefined ||
+        next.length === 0 ||
+        (next.startsWith("-") && next !== "-")
+      ) {
         return {
           ok: false,
           error: `missing value for flag ${flagToken}`,
