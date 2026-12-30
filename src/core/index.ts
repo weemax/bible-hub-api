@@ -24,7 +24,9 @@ export {
   type FetchHtmlResult,
   type PageFetcher,
 } from "./http.js";
+export { defineStrongs } from "./lexicon.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
+export { parseLexiconHtml } from "./parsers/lexicon.js";
 export { readPassage } from "./passage.js";
 export {
   BOOKS,
@@ -32,6 +34,11 @@ export {
   parsePassageReference,
   type BookMetadata,
 } from "./reference.js";
+export {
+  parseStrongsNumber,
+  type ParsedStrongsNumber,
+  type StrongsLanguage,
+} from "./strongs.js";
 export {
   DEFAULT_TRANSLATION_SLUG,
   findTranslationByUrlSlug,
@@ -43,13 +50,21 @@ export {
 } from "./translations.js";
 export type {
   CoreOptions,
+  DefineStrongsOptions,
   FetchLike,
+  LexicalSummary,
+  LexiconEntry,
+  NasExhaustiveConcordance,
+  NasTranslationCount,
   Passage,
   PassageFootnote,
   PassageHeading,
   PassageReference,
   PassageVerse,
   ReadPassageOptions,
+  ScholarlyLexiconSection,
+  ScholarlyLexiconSource,
   SleepLike,
   Testament,
+  TopicalLexiconSection,
 } from "./types.js";
