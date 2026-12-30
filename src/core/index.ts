@@ -1,4 +1,13 @@
 export {
+  analyzePassage,
+  analyzeVerse,
+  DEFAULT_MAX_ANALYZE_VERSES,
+} from "./analyze.js";
+export {
+  CHAPTER_VERSE_COUNTS,
+  getChapterVerseCount,
+} from "./chapter-verses.js";
+export {
   CACHE_HTML_DIRNAME,
   createHtmlCache,
   normalizeCacheKey,
@@ -25,6 +34,12 @@ export {
   type PageFetcher,
 } from "./http.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
+export {
+  parseInterlinearHtml,
+  toPublicInterlinearToken,
+  type ParsedInterlinearToken,
+  type ParsedInterlinearVerse,
+} from "./parsers/interlinear.js";
 export { readPassage } from "./passage.js";
 export {
   BOOKS,
@@ -42,9 +57,13 @@ export {
   type TranslationInfo,
 } from "./translations.js";
 export type {
+  AnalyzePassageOptions,
   CoreOptions,
   FetchLike,
+  InterlinearLanguage,
+  InterlinearToken,
   Passage,
+  PassageAnalysis,
   PassageFootnote,
   PassageHeading,
   PassageReference,
@@ -52,4 +71,5 @@ export type {
   ReadPassageOptions,
   SleepLike,
   Testament,
+  VerseAnalysis,
 } from "./types.js";

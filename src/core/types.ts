@@ -63,3 +63,35 @@ export interface Passage {
 export interface ReadPassageOptions extends CoreOptions {
   translation?: string;
 }
+
+export type InterlinearLanguage = "greek" | "hebrew";
+
+export interface InterlinearToken {
+  strongs: string;
+  surface: string;
+  transliteration: string;
+  gloss: string;
+  morphology: string;
+  morphology_description: string;
+}
+
+export interface VerseAnalysis {
+  reference: string;
+  verse: number;
+  language: InterlinearLanguage;
+  tokens: InterlinearToken[];
+}
+
+export interface PassageAnalysis {
+  passage: string;
+  total_verses: number;
+  verses_returned: number;
+  truncated?: true;
+  verses: VerseAnalysis[];
+  help?: string;
+}
+
+export interface AnalyzePassageOptions extends CoreOptions {
+  full?: boolean;
+  maxVerses?: number;
+}

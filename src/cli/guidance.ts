@@ -82,10 +82,50 @@ export const COMMANDS: readonly CommandSpec[] = [
       'biblehub read "Jude 4" --json',
     ],
   },
+  {
+    name: "analyze",
+    summary:
+      "Analyze a verse or passage into ordered original-language interlinear tokens",
+    usage: 'biblehub analyze "<passage>" [--full] [--refresh] [--json]',
+    arguments: [
+      {
+        name: "passage",
+        required: true,
+        description:
+          'Scripture Passage within a single chapter (e.g. "John 1:1", "Genesis 1:1", "Daniel 2:4", "Jude 1", "John 1:1-3")',
+      },
+    ],
+    flags: [
+      {
+        name: "--full",
+        takesValue: false,
+        description:
+          "Disable the default 10-verse cap when analyzing longer ranges or full chapters",
+      },
+      {
+        name: "--refresh",
+        takesValue: false,
+        description:
+          "Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache",
+      },
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    examples: [
+      'biblehub analyze "John 1:1"',
+      'biblehub analyze "Genesis 1:1"',
+      'biblehub analyze "John 1:1-3" --json',
+      'biblehub analyze "John 1" --full',
+    ],
+  },
 ];
 
 export const HOME_NEXT_STEPS: readonly string[] = [
   'Run `biblehub read "John 1:1-5"` to read a passage in BSB',
+  'Run `biblehub analyze "John 1:1"` to inspect Greek/Hebrew interlinear tokens',
   "Run `biblehub read --help` for options and examples",
 ];
 
