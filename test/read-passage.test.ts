@@ -1,12 +1,26 @@
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
 import { readPassage } from "../src/index.js";
-import { createFixtureFetch, loadFixtureHtml } from "./helpers/fixtures.js";
+import {
+  createFixtureFetch,
+  createTempCacheDir,
+  loadFixtureHtml,
+} from "./helpers/fixtures.js";
 
 const john1BsbHtml = loadFixtureHtml("bsb/john/1.htm");
 const psalm23BsbHtml = loadFixtureHtml("bsb/psalms/23.htm");
+
+let testCache: ReturnType<typeof createTempCacheDir>;
+
+beforeEach(() => {
+  testCache = createTempCacheDir();
+});
+
+afterEach(() => {
+  testCache.cleanup();
+});
 
 function createRecorder() {
   let stdout = "";
@@ -29,7 +43,10 @@ describe("biblehub read (BSB) — full chapter", () => {
       "/bsb/john/1.htm": { body: john1BsbHtml },
     });
 
-    const passage = await readPassage("John 1", { fetch: recorded.fetch });
+    const passage = await readPassage("John 1", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
 
     assert.deepEqual(recorded.requests, ["https://biblehub.com/bsb/john/1.htm"]);
     assert.equal(passage.passage, "John 1");
@@ -103,6 +120,7 @@ describe("biblehub read (BSB) — full chapter", () => {
       fetch: recordedToon.fetch,
       stdout: ioToon.stdout,
       stderr: ioToon.stderr,
+      env: testCache.env,
     });
 
     assert.equal(codeToon, 0);
@@ -123,6 +141,7 @@ describe("biblehub read (BSB) — full chapter", () => {
       fetch: recordedJson.fetch,
       stdout: ioJson.stdout,
       stderr: ioJson.stderr,
+      env: testCache.env,
     });
 
     assert.equal(codeJson, 0);
@@ -143,6 +162,7 @@ describe("biblehub read (BSB) — single verse, ranges, and poetry", () => {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 0);
@@ -175,6 +195,7 @@ describe("biblehub read (BSB) — single verse, ranges, and poetry", () => {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 0);
@@ -218,7 +239,10 @@ describe("biblehub read (BSB) — single verse, ranges, and poetry", () => {
       "/bsb/john/1.htm": { body: john1BsbHtml },
     });
 
-    const passage = await readPassage("John 1:14–18", { fetch: recorded.fetch });
+    const passage = await readPassage("John 1:14–18", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
 
     assert.equal(passage.passage, "John 1:14-18");
     assert.deepEqual(passage.headings, [
@@ -239,7 +263,10 @@ describe("biblehub read (BSB) — single verse, ranges, and poetry", () => {
       "/bsb/psalms/23.htm": { body: psalm23BsbHtml },
     });
 
-    const passage = await readPassage("Psalms 23", { fetch: recorded.fetch });
+    const passage = await readPassage("Psalms 23", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
 
     assert.equal(passage.passage, "Psalms 23");
     assert.deepEqual(passage.headings, [

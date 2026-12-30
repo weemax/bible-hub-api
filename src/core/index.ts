@@ -1,4 +1,12 @@
 export {
+  CACHE_HTML_DIRNAME,
+  createHtmlCache,
+  normalizeCacheKey,
+  resolveCacheDir,
+  type CacheDirOptions,
+  type HtmlCache,
+} from "./cache.js";
+export {
   BibleHubError,
   isBibleHubError,
   type BibleHubErrorCode,
@@ -7,7 +15,12 @@ export {
 export {
   createPageFetcher,
   DEFAULT_BASE_URL,
+  DEFAULT_MAX_CONCURRENCY,
+  DEFAULT_MAX_RETRIES,
+  DEFAULT_RETRY_BASE_DELAY_MS,
+  DEFAULT_RETRY_MAX_DELAY_MS,
   DEFAULT_USER_AGENT,
+  type FetchHtmlOptions,
   type FetchHtmlResult,
   type PageFetcher,
 } from "./http.js";
@@ -23,4 +36,5 @@ export type {
   PassageReference,
   PassageVerse,
   ReadPassageOptions,
+  SleepLike,
 } from "./types.js";
