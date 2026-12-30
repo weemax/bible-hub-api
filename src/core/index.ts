@@ -10,6 +10,11 @@ export {
   type HtmlCache,
 } from "./cache.js";
 export {
+  DEFAULT_OCCURRENCES_LIMIT,
+  DEFAULT_OCCURRENCES_OFFSET,
+  listOccurrences,
+} from "./concordance.js";
+export {
   BibleHubError,
   isBibleHubError,
   type BibleHubErrorCode,
@@ -29,6 +34,10 @@ export {
 } from "./http.js";
 export { defineStrongs } from "./lexicon.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
+export {
+  parseConcordanceHtml,
+  type ParsedConcordance,
+} from "./parsers/concordance.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
 export { parseParallelHtml } from "./parsers/parallel.js";
 export { readParallelPassage, readPassage } from "./passage.js";
@@ -56,11 +65,14 @@ export {
 export type {
   CacheStatus,
   ClearCacheResult,
+  ConcordanceEntry,
+  ConcordanceOccurrence,
   CoreOptions,
   DefineStrongsOptions,
   FetchLike,
   LexicalSummary,
   LexiconEntry,
+  ListOccurrencesOptions,
   NasExhaustiveConcordance,
   NasTranslationCount,
   ParallelPassage,

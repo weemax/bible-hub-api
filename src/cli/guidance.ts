@@ -122,6 +122,59 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
   },
   {
+    name: "occurrences",
+    summary:
+      "List biblical occurrences of a Strong's Number with pagination and book filtering",
+    usage:
+      "biblehub occurrences <strongs> [--limit 25] [--offset 0] [--book <book>] [--refresh] [--json]",
+    arguments: [
+      {
+        name: "strongs",
+        required: true,
+        description: "Greek or Hebrew Strong's Number (e.g. G3056, H7225)",
+      },
+    ],
+    flags: [
+      {
+        name: "--limit",
+        takesValue: true,
+        valuePlaceholder: "<n>",
+        defaultValue: "25",
+        description: "Maximum number of occurrences to return (positive integer)",
+      },
+      {
+        name: "--offset",
+        takesValue: true,
+        valuePlaceholder: "<n>",
+        defaultValue: "0",
+        description: "Number of occurrences to skip (non-negative integer)",
+      },
+      {
+        name: "--book",
+        takesValue: true,
+        valuePlaceholder: "<book>",
+        description:
+          'Filter occurrences to a single canonical book (e.g. john, "1 cor", genesis)',
+      },
+      {
+        name: "--refresh",
+        takesValue: false,
+        description:
+          "Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache",
+      },
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    examples: [
+      "biblehub occurrences G3056",
+      "biblehub occurrences G3056 --book john --limit 10",
+      "biblehub occurrences H7225 --offset 25 --limit 25",
+    ],
+  },
+  {
     name: "translations",
     summary:
       "List all supported BibleHub translations, testament coverage, and aliases",
@@ -204,6 +257,7 @@ export const HOME_NEXT_STEPS: readonly string[] = [
   'Run `biblehub read "John 1:1-5"` to read a passage in BSB',
   'Run `biblehub read "John 1:1" --parallel` to compare translations side by side',
   "Run `biblehub define G3056` to inspect a Greek or Hebrew Lexicon Entry",
+  "Run `biblehub occurrences G3056` to list biblical occurrences of a Strong's Number",
   "Run `biblehub translations` to list supported translations and aliases",
   "Run `biblehub cache status` to inspect the local HTML cache",
   "Run `biblehub read --help` for options and examples",

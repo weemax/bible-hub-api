@@ -135,6 +135,41 @@ export interface LexiconEntry {
 
 export type DefineStrongsOptions = CoreOptions;
 
+export interface ConcordanceOccurrence {
+  reference: string;
+  book: string;
+  morphology?: string;
+  original: string;
+  nas?: string;
+  kjv?: string;
+  int?: string;
+}
+
+export interface ConcordanceEntry {
+  strongs: string;
+  language: "greek" | "hebrew";
+  word?: string;
+  transliteration?: string;
+  total_occurrences: number;
+  available_occurrences: number;
+  book?: string;
+  book_name?: string;
+  filtered_occurrences?: number;
+  offset: number;
+  limit: number;
+  returned: number;
+  occurrences: ConcordanceOccurrence[];
+  message?: string;
+  note?: string;
+  help?: string;
+}
+
+export interface ListOccurrencesOptions extends CoreOptions {
+  limit?: number;
+  offset?: number;
+  book?: string;
+}
+
 export interface CacheStatus {
   cache_dir: string;
   page_count: number;
