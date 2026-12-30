@@ -1,6 +1,22 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import type { FetchLike } from "../../src/core/types.js";
+
+export function createTempCacheDir(prefix = "biblehub-test-cache-"): {
+  dir: string;
+  env: NodeJS.ProcessEnv;
+  cleanup: () => void;
+} {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  return {
+    dir,
+    env: { BIBLEHUB_CACHE_DIR: dir },
+    cleanup: () => {
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
 
 export function findRepoRoot(startDir: string): string {
   let dir = startDir;

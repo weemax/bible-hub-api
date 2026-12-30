@@ -1,9 +1,13 @@
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
 import { isBibleHubError, parseChapterHtml, readPassage } from "../src/index.js";
-import { createFixtureFetch, loadFixtureHtml } from "./helpers/fixtures.js";
+import {
+  createFixtureFetch,
+  createTempCacheDir,
+  loadFixtureHtml,
+} from "./helpers/fixtures.js";
 
 const nivJohn1Html = loadFixtureHtml("niv/john/1.htm");
 const esvJohn1Html = loadFixtureHtml("esv/john/1.htm");
@@ -14,6 +18,16 @@ const bsbMatt17Html = loadFixtureHtml("bsb/matthew/17.htm");
 const nivMatt17Html = loadFixtureHtml("niv/matthew/17.htm");
 const kjvMatt17Html = loadFixtureHtml("kjv/matthew/17.htm");
 const weyGenesis1Html = loadFixtureHtml("wey/genesis/1.htm");
+
+let testCache: ReturnType<typeof createTempCacheDir>;
+
+beforeEach(() => {
+  testCache = createTempCacheDir();
+});
+
+afterEach(() => {
+  testCache.cleanup();
+});
 
 function createRecorder() {
   let stdout = "";
@@ -39,6 +53,7 @@ describe("multi-translation chapter HTML parsing (real fixtures)", () => {
     const passage = await readPassage("John 1", {
       translation: "niv",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
 
     assert.equal(passage.translation, "NIV");
@@ -71,6 +86,7 @@ describe("multi-translation chapter HTML parsing (real fixtures)", () => {
     const passage = await readPassage("John 1", {
       translation: "esv",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
 
     assert.equal(passage.translation, "ESV");
@@ -101,6 +117,7 @@ describe("multi-translation chapter HTML parsing (real fixtures)", () => {
     const passage = await readPassage("John 1", {
       translation: "nasb",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
 
     assert.deepEqual(recorded.requests, ["https://biblehub.com/nasb_/john/1.htm"]);
@@ -143,6 +160,7 @@ describe("multi-translation chapter HTML parsing (real fixtures)", () => {
     const passage = await readPassage("John 1", {
       translation: "nasb95",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
 
     assert.deepEqual(recorded.requests, ["https://biblehub.com/nasb/john/1.htm"]);
@@ -171,6 +189,7 @@ describe("multi-translation chapter HTML parsing (real fixtures)", () => {
     const passage = await readPassage("John 1", {
       translation: "kjv",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
 
     assert.equal(passage.translation, "KJV");
@@ -197,6 +216,7 @@ describe("omitted verses (Matthew 17:21 across BSB, NIV, and KJV)", () => {
     const passage = await readPassage("Matthew 17:21", {
       translation: "bsb",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
 
     assert.equal(passage.passage, "Matthew 17:21");
@@ -225,6 +245,7 @@ describe("omitted verses (Matthew 17:21 across BSB, NIV, and KJV)", () => {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 0);
@@ -252,6 +273,7 @@ describe("omitted verses (Matthew 17:21 across BSB, NIV, and KJV)", () => {
     const passage = await readPassage("Matthew 17:21", {
       translation: "kjv",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
 
     assert.equal(passage.passage, "Matthew 17:21");
@@ -275,6 +297,7 @@ describe("omitted verses (Matthew 17:21 across BSB, NIV, and KJV)", () => {
     const bsbRange = await readPassage("Matthew 17:20-22", {
       translation: "bsb",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
     assert.deepEqual(
       bsbRange.verses.map((v) => ({ verse: v.verse, omitted: v.omitted ?? false })),
@@ -295,6 +318,7 @@ describe("omitted verses (Matthew 17:21 across BSB, NIV, and KJV)", () => {
     const nivRange = await readPassage("Matthew 17:20-22", {
       translation: "niv",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
     assert.deepEqual(
       nivRange.verses.map((v) => ({ verse: v.verse, omitted: v.omitted ?? false })),
@@ -319,6 +343,7 @@ describe("omitted verses (Matthew 17:21 across BSB, NIV, and KJV)", () => {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 1);
@@ -360,6 +385,7 @@ describe("NT-only / OT-only translations and empty HTTP 200 fallback pages", () 
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 1);
@@ -386,6 +412,7 @@ describe("NT-only / OT-only translations and empty HTTP 200 fallback pages", () 
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 1);

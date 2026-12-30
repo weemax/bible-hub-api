@@ -45,7 +45,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     name: "read",
     summary: "Read a chapter, verse, or single-chapter verse range",
-    usage: 'biblehub read "<passage>" [--translation <slug>] [--json]',
+    usage: 'biblehub read "<passage>" [--translation <slug>] [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
@@ -63,6 +63,12 @@ export const COMMANDS: readonly CommandSpec[] = [
         defaultValue: "BIBLEHUB_TRANSLATION or bsb",
         description:
           "Translation slug or alias (e.g. bsb, niv, esv, nasb, nasb95, kjv)",
+      },
+      {
+        name: "--refresh",
+        takesValue: false,
+        description:
+          "Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache",
       },
       {
         name: "--json",

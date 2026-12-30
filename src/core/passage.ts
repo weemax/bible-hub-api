@@ -78,7 +78,7 @@ export async function readPassage(
   const fetcher = createPageFetcher(options);
   const path = `/${translation.slug}/${ref.bookSlug}/${ref.chapter}.htm`;
 
-  const result = await fetcher.fetchHtml(path);
+  const result = await fetcher.fetchHtml(path, { refresh: options.refresh });
   if (result.status === 404 || result.html === null) {
     throw new BibleHubError(
       "PASSAGE_NOT_FOUND",

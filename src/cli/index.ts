@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { isBibleHubError } from "../core/errors.js";
 import { readPassage } from "../core/passage.js";
 import { resolveTranslation } from "../core/translations.js";
-import type { FetchLike } from "../core/types.js";
+import type { FetchLike, SleepLike } from "../core/types.js";
 import { VERSION } from "../version.js";
 import { parseCommandArgs } from "./args.js";
 import {
@@ -31,6 +31,12 @@ export interface CliDependencies {
   homeDir?: string;
   env?: NodeJS.ProcessEnv;
   baseUrl?: string;
+  cacheDir?: string;
+  maxConcurrency?: number;
+  maxRetries?: number;
+  retryBaseDelayMs?: number;
+  retryMaxDelayMs?: number;
+  sleep?: SleepLike;
 }
 
 function writeError(
@@ -151,7 +157,15 @@ export async function runCli(
       const passage = await readPassage(parsed.positionals[0]!, {
         fetch: deps.fetch,
         baseUrl: deps.baseUrl,
+        cacheDir: deps.cacheDir,
         env,
+        homeDir: deps.homeDir,
+        refresh: Boolean(parsed.flags["refresh"]),
+        maxConcurrency: deps.maxConcurrency,
+        maxRetries: deps.maxRetries,
+        retryBaseDelayMs: deps.retryBaseDelayMs,
+        retryMaxDelayMs: deps.retryMaxDelayMs,
+        sleep: deps.sleep,
         ...(typeof translationFlag === "string"
           ? { translation: translationFlag }
           : {}),

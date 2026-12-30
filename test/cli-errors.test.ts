@@ -1,11 +1,25 @@
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
 import type { FetchLike } from "../src/core/types.js";
-import { createFixtureFetch, loadFixtureHtml } from "./helpers/fixtures.js";
+import {
+  createFixtureFetch,
+  createTempCacheDir,
+  loadFixtureHtml,
+} from "./helpers/fixtures.js";
 
 const john1BsbHtml = loadFixtureHtml("bsb/john/1.htm");
+
+let testCache: ReturnType<typeof createTempCacheDir>;
+
+beforeEach(() => {
+  testCache = createTempCacheDir();
+});
+
+afterEach(() => {
+  testCache.cleanup();
+});
 
 function createRecorder() {
   let stdout = "";
@@ -154,6 +168,7 @@ describe("CLI runtime, upstream, and parse errors (exit code 1)", () => {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 1);
@@ -176,6 +191,7 @@ describe("CLI runtime, upstream, and parse errors (exit code 1)", () => {
         fetch: recorded.fetch,
         stdout: io.stdout,
         stderr: io.stderr,
+        env: testCache.env,
       });
 
       assert.equal(code, 1, `Expected exit 1 for "${ref}"`);
@@ -198,6 +214,7 @@ describe("CLI runtime, upstream, and parse errors (exit code 1)", () => {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 1);
@@ -217,6 +234,8 @@ describe("CLI runtime, upstream, and parse errors (exit code 1)", () => {
       fetch: recorded500.fetch,
       stdout: io500.stdout,
       stderr: io500.stderr,
+      env: testCache.env,
+      retryBaseDelayMs: 0,
     });
 
     assert.equal(code500, 1);
@@ -233,6 +252,7 @@ describe("CLI runtime, upstream, and parse errors (exit code 1)", () => {
       fetch: failingFetch,
       stdout: ioNet.stdout,
       stderr: ioNet.stderr,
+      env: testCache.env,
     });
 
     assert.equal(codeNet, 1);
@@ -257,6 +277,7 @@ describe("CLI runtime, upstream, and parse errors (exit code 1)", () => {
       fetch: brokenResponseFetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
 
     assert.equal(code, 1);

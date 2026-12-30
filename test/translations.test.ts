@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
@@ -9,10 +9,24 @@ import {
   resolveTranslation,
   TRANSLATIONS,
 } from "../src/index.js";
-import { createFixtureFetch, loadFixtureHtml } from "./helpers/fixtures.js";
+import {
+  createFixtureFetch,
+  createTempCacheDir,
+  loadFixtureHtml,
+} from "./helpers/fixtures.js";
 
 const john1KjvHtml = loadFixtureHtml("kjv/john/1.htm");
 const john1BsbHtml = loadFixtureHtml("bsb/john/1.htm");
+
+let testCache: ReturnType<typeof createTempCacheDir>;
+
+beforeEach(() => {
+  testCache = createTempCacheDir();
+});
+
+afterEach(() => {
+  testCache.cleanup();
+});
 
 function createRecorder() {
   let stdout = "";
@@ -98,7 +112,7 @@ describe("CLI --translation, BIBLEHUB_TRANSLATION env, and home view", () => {
       fetch: recorded.fetch,
       stdout: ioEnv.stdout,
       stderr: ioEnv.stderr,
-      env: { BIBLEHUB_TRANSLATION: "kjv" },
+      env: { ...testCache.env, BIBLEHUB_TRANSLATION: "kjv" },
     });
 
     assert.equal(codeEnv, 0);
@@ -112,7 +126,7 @@ describe("CLI --translation, BIBLEHUB_TRANSLATION env, and home view", () => {
       fetch: recorded.fetch,
       stdout: ioOverride.stdout,
       stderr: ioOverride.stderr,
-      env: { BIBLEHUB_TRANSLATION: "kjv" },
+      env: { ...testCache.env, BIBLEHUB_TRANSLATION: "kjv" },
     });
 
     assert.equal(codeOverride, 0);
@@ -175,6 +189,7 @@ describe("CLI --translation, BIBLEHUB_TRANSLATION env, and home view", () => {
     const passage = await readPassage("John 1:1-5", {
       translation: "kjv",
       fetch: recorded.fetch,
+      env: testCache.env,
     });
     assert.equal(passage.translation, "KJV");
     assert.equal(passage.translation_name, "King James Bible");

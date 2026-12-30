@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
@@ -9,9 +9,23 @@ import {
   parsePassageReference,
   readPassage,
 } from "../src/index.js";
-import { createFixtureFetch, loadFixtureHtml } from "./helpers/fixtures.js";
+import {
+  createFixtureFetch,
+  createTempCacheDir,
+  loadFixtureHtml,
+} from "./helpers/fixtures.js";
 
 const jude1BsbHtml = loadFixtureHtml("bsb/jude/1.htm");
+
+let testCache: ReturnType<typeof createTempCacheDir>;
+
+beforeEach(() => {
+  testCache = createTempCacheDir();
+});
+
+afterEach(() => {
+  testCache.cleanup();
+});
 
 function createRecorder() {
   let stdout = "";
@@ -137,14 +151,20 @@ describe("single-chapter book shorthand and explicit references", () => {
       "/bsb/jude/1.htm": { body: jude1BsbHtml },
     });
 
-    const verse4 = await readPassage("Jude 4", { fetch: recorded.fetch });
+    const verse4 = await readPassage("Jude 4", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
     assert.deepEqual(recorded.requests, ["https://biblehub.com/bsb/jude/1.htm"]);
     assert.equal(verse4.passage, "Jude 1:4");
     assert.equal(verse4.verses.length, 1);
     assert.equal(verse4.verses[0]?.verse, 4);
     assert.ok(verse4.verses[0]?.text.includes("certain men have crept in among you unnoticed"));
 
-    const range = await readPassage("Jude 24-25", { fetch: recorded.fetch });
+    const range = await readPassage("Jude 24-25", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
     assert.equal(range.passage, "Jude 1:24-25");
     assert.deepEqual(range.verses.map((v) => v.verse), [24, 25]);
     assert.ok(range.verses[1]?.text.endsWith("Amen."));
@@ -154,6 +174,7 @@ describe("single-chapter book shorthand and explicit references", () => {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
+      env: testCache.env,
     });
     assert.equal(code, 0);
     const decoded = decode(io.getStdout()) as Record<string, unknown>;

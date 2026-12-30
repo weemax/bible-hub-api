@@ -3,10 +3,21 @@ export type FetchLike = (
   init?: RequestInit,
 ) => Promise<Response>;
 
+export type SleepLike = (ms: number) => Promise<void>;
+
 export interface CoreOptions {
   fetch?: FetchLike;
   baseUrl?: string;
   userAgent?: string;
+  cacheDir?: string;
+  env?: NodeJS.ProcessEnv;
+  homeDir?: string;
+  refresh?: boolean;
+  maxConcurrency?: number;
+  maxRetries?: number;
+  retryBaseDelayMs?: number;
+  retryMaxDelayMs?: number;
+  sleep?: SleepLike;
 }
 
 export type Testament = "ot" | "nt";
@@ -51,5 +62,4 @@ export interface Passage {
 
 export interface ReadPassageOptions extends CoreOptions {
   translation?: string;
-  env?: NodeJS.ProcessEnv;
 }
