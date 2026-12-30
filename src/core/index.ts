@@ -1,7 +1,9 @@
 export {
+  ANALYZE_INCLUDE_VIEWS,
   analyzePassage,
   analyzeVerse,
   DEFAULT_MAX_ANALYZE_VERSES,
+  parseAnalyzeIncludes,
 } from "./analyze.js";
 export {
   CHAPTER_VERSE_COUNTS,
@@ -60,6 +62,8 @@ export {
 } from "./parsers/interlinear.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
 export { parseParallelHtml } from "./parsers/parallel.js";
+export { parseTextAnalysisHtml } from "./parsers/text-analysis.js";
+export { parseVerseLexiconHtml } from "./parsers/verse-lexicon.js";
 export { readParallelPassage, readPassage } from "./passage.js";
 export {
   BOOKS,
@@ -83,20 +87,24 @@ export {
   type TranslationInfo,
 } from "./translations.js";
 export type {
+  AnalyzeIncludeView,
   AnalyzePassageOptions,
   CacheStatus,
   ClearCacheResult,
   ConcordanceEntry,
   ConcordanceOccurrence,
   CoreOptions,
+  CriticalTextEdition,
   DefineStrongsOptions,
   FetchLike,
   InterlinearLanguage,
   InterlinearToken,
+  KjvLexiconEntry,
   LexicalSummary,
   LexiconEntry,
   LexiconSectionName,
   ListOccurrencesOptions,
+  NasbLexiconRow,
   NasExhaustiveConcordance,
   NasTranslationCount,
   ParallelPassage,
@@ -115,4 +123,5 @@ export type {
   Testament,
   TopicalLexiconSection,
   VerseAnalysis,
+  VerseLexicon,
 } from "./types.js";

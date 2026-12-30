@@ -5,8 +5,11 @@ import {
   parseInterlinearHtml,
   toPublicInterlinearToken,
 } from "./parsers/interlinear.js";
+import { parseTextAnalysisHtml } from "./parsers/text-analysis.js";
+import { parseVerseLexiconHtml } from "./parsers/verse-lexicon.js";
 import { lookupBook, parsePassageReference } from "./reference.js";
 import type {
+  AnalyzeIncludeView,
   AnalyzePassageOptions,
   PassageAnalysis,
   PassageReference,
@@ -14,6 +17,68 @@ import type {
 } from "./types.js";
 
 export const DEFAULT_MAX_ANALYZE_VERSES = 10;
+
+export const ANALYZE_INCLUDE_VIEWS: readonly AnalyzeIncludeView[] = [
+  "text",
+  "lexicon",
+] as const;
+
+const VALID_INCLUDE_SET = new Set<string>(ANALYZE_INCLUDE_VIEWS);
+
+export function parseAnalyzeIncludes(
+  input: string | readonly string[],
+): AnalyzeIncludeView[] {
+  const rawItems =
+    typeof input === "string"
+      ? input.split(",")
+      : input.flatMap((part) => part.split(","));
+
+  if (rawItems.length === 0) {
+    throw new BibleHubError(
+      "INVALID_INCLUDE",
+      "Include view list cannot be empty",
+      {
+        help: `Valid --include values: ${ANALYZE_INCLUDE_VIEWS.join(", ")} (comma-separated allowed, e.g. \`biblehub analyze "John 1:1" --include text,lexicon\`).`,
+        details: { input, valid_includes: [...ANALYZE_INCLUDE_VIEWS] },
+      },
+    );
+  }
+
+  const parsed: AnalyzeIncludeView[] = [];
+  const seen = new Set<AnalyzeIncludeView>();
+  const invalid: string[] = [];
+
+  for (const raw of rawItems) {
+    const normalized = raw.trim().toLowerCase();
+    if (!normalized || !VALID_INCLUDE_SET.has(normalized)) {
+      invalid.push(raw.trim() || "(empty)");
+      continue;
+    }
+    const view = normalized as AnalyzeIncludeView;
+    if (!seen.has(view)) {
+      seen.add(view);
+      parsed.push(view);
+    }
+  }
+
+  if (invalid.length > 0 || parsed.length === 0) {
+    const invalidDesc = invalid.map((s) => `"${s}"`).join(", ");
+    throw new BibleHubError(
+      "INVALID_INCLUDE",
+      `Invalid --include value${invalid.length > 1 ? "s" : ""}: ${invalidDesc}`,
+      {
+        help: `Valid --include values: ${ANALYZE_INCLUDE_VIEWS.join(", ")} (comma-separated allowed, e.g. \`biblehub analyze "John 1:1" --include text,lexicon\`).`,
+        details: {
+          input,
+          invalid,
+          valid_includes: [...ANALYZE_INCLUDE_VIEWS],
+        },
+      },
+    );
+  }
+
+  return parsed;
+}
 
 interface ResolvedAnalyzeTarget {
   ref: PassageReference;
@@ -77,6 +142,10 @@ export async function analyzePassage(
   referenceInput: string,
   options: AnalyzePassageOptions = {},
 ): Promise<PassageAnalysis> {
+  const includedViews =
+    options.include !== undefined ? parseAnalyzeIncludes(options.include) : [];
+  const includeText = includedViews.includes("text");
+  const includeLexicon = includedViews.includes("lexicon");
   const { ref, startVerse, endVerse, cliTarget } =
     resolveAnalyzeTarget(referenceInput);
   const totalVerses = endVerse - startVerse + 1;
@@ -93,32 +162,101 @@ export async function analyzePassage(
     Array.from({ length: fetchCount }, (_, i) => startVerse + i).map(
       async (verseNum) => {
         const verseRef = `${ref.bookName} ${ref.chapter}:${verseNum}`;
-        const path = `/interlinear/${ref.bookSlug}/${ref.chapter}-${verseNum}.htm`;
-        const result = await fetcher.fetchHtml(path, {
-          refresh: options.refresh,
-        });
+        const interlinearPath = `/interlinear/${ref.bookSlug}/${ref.chapter}-${verseNum}.htm`;
+        const textPath =
+          ref.testament === "ot"
+            ? `/texts/${ref.bookSlug}/${ref.chapter}-${verseNum}.htm`
+            : `/text/${ref.bookSlug}/${ref.chapter}-${verseNum}.htm`;
+        const lexiconPath = `/lexicon/${ref.bookSlug}/${ref.chapter}-${verseNum}.htm`;
 
-        if (result.status === 404 || result.html === null) {
+        const [interlinearResult, textResult, lexiconResult] =
+          await Promise.all([
+            fetcher.fetchHtml(interlinearPath, { refresh: options.refresh }),
+            includeText
+              ? fetcher.fetchHtml(textPath, { refresh: options.refresh })
+              : Promise.resolve(undefined),
+            includeLexicon
+              ? fetcher.fetchHtml(lexiconPath, { refresh: options.refresh })
+              : Promise.resolve(undefined),
+          ]);
+
+        if (interlinearResult.status === 404 || interlinearResult.html === null) {
           throw new BibleHubError(
             "PASSAGE_NOT_FOUND",
             `Interlinear analysis for "${verseRef}" was not found`,
             {
               help: `Verify the book, chapter, and verse in "${ref.canonical}" and retry.`,
-              details: { passage: ref.canonical, verse: verseNum, path },
+              details: {
+                passage: ref.canonical,
+                verse: verseNum,
+                path: interlinearPath,
+              },
             },
           );
         }
 
-        const parsed = parseInterlinearHtml(result.html, verseRef);
-        return {
+        const parsed = parseInterlinearHtml(interlinearResult.html, verseRef);
+        const verseAnalysis: VerseAnalysis = {
           reference: verseRef,
           verse: verseNum,
           language: parsed.language,
           tokens: parsed.tokens.map(toPublicInterlinearToken),
         };
+
+        if (includeText) {
+          if (
+            !textResult ||
+            textResult.status === 404 ||
+            textResult.html === null
+          ) {
+            throw new BibleHubError(
+              "PASSAGE_NOT_FOUND",
+              `Text analysis page for "${verseRef}" was not found`,
+              {
+                help: `Verify the book, chapter, and verse in "${ref.canonical}" and retry.`,
+                details: {
+                  passage: ref.canonical,
+                  verse: verseNum,
+                  path: textPath,
+                },
+              },
+            );
+          }
+          verseAnalysis.text = parseTextAnalysisHtml(textResult.html, verseRef);
+        }
+
+        if (includeLexicon) {
+          if (
+            !lexiconResult ||
+            lexiconResult.status === 404 ||
+            lexiconResult.html === null
+          ) {
+            throw new BibleHubError(
+              "PASSAGE_NOT_FOUND",
+              `Verse lexicon page for "${verseRef}" was not found`,
+              {
+                help: `Verify the book, chapter, and verse in "${ref.canonical}" and retry.`,
+                details: {
+                  passage: ref.canonical,
+                  verse: verseNum,
+                  path: lexiconPath,
+                },
+              },
+            );
+          }
+          verseAnalysis.lexicon = parseVerseLexiconHtml(
+            lexiconResult.html,
+            verseRef,
+          );
+        }
+
+        return verseAnalysis;
       },
     ),
   );
+
+  const includeFlagHint =
+    includedViews.length > 0 ? ` --include ${includedViews.join(",")}` : "";
 
   return {
     passage: ref.canonical,
@@ -128,7 +266,7 @@ export async function analyzePassage(
     verses,
     ...(truncated
       ? {
-          help: `Showing first ${verses.length} of ${totalVerses} verses. Run \`biblehub analyze "${cliTarget}" --full\` to analyze all ${totalVerses} verses.`,
+          help: `Showing first ${verses.length} of ${totalVerses} verses. Run \`biblehub analyze "${cliTarget}"${includeFlagHint} --full\` to analyze all ${totalVerses} verses.`,
         }
       : {}),
   };

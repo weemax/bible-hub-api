@@ -94,7 +94,8 @@ export const COMMANDS: readonly CommandSpec[] = [
     name: "analyze",
     summary:
       "Analyze a verse or passage into ordered original-language interlinear tokens",
-    usage: 'biblehub analyze "<passage>" [--full] [--refresh] [--json]',
+    usage:
+      'biblehub analyze "<passage>" [--include text,lexicon] [--full] [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
@@ -104,6 +105,13 @@ export const COMMANDS: readonly CommandSpec[] = [
       },
     ],
     flags: [
+      {
+        name: "--include",
+        takesValue: true,
+        valuePlaceholder: "<views>",
+        description:
+          "Attach supplementary verse views: text (critical Greek/Hebrew editions), lexicon (NASB/KJV lexicon tables); comma-separated allowed",
+      },
       {
         name: "--full",
         takesValue: false,
@@ -124,7 +132,8 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [
       'biblehub analyze "John 1:1"',
-      'biblehub analyze "Genesis 1:1"',
+      'biblehub analyze "John 1:1" --include text,lexicon',
+      'biblehub analyze "Genesis 1:1" --include text',
       'biblehub analyze "John 1:1-3" --json',
       'biblehub analyze "John 1" --full',
     ],

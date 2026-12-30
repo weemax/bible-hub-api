@@ -364,12 +364,14 @@ export async function runCli(
         return 2;
       }
 
+      const includeFlag = parsed.flags["include"];
       const analysis = await analyzePassage(parsed.positionals[0]!, {
         fetch: deps.fetch,
         baseUrl: deps.baseUrl,
         cacheDir: deps.cacheDir,
         env,
         homeDir: deps.homeDir,
+        ...(typeof includeFlag === "string" ? { include: includeFlag } : {}),
         full: Boolean(parsed.flags["full"]),
         refresh: Boolean(parsed.flags["refresh"]),
         maxConcurrency: deps.maxConcurrency,

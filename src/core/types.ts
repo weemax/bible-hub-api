@@ -75,11 +75,43 @@ export interface InterlinearToken {
   morphology_description: string;
 }
 
+export interface CriticalTextEdition {
+  slug: string;
+  name: string;
+  text: string;
+}
+
+export interface NasbLexiconRow {
+  phrase: string;
+  original: string;
+  transliteration: string;
+  strongs: string;
+  gloss: string;
+  origin: string;
+  origin_strongs?: string;
+}
+
+export interface KjvLexiconEntry {
+  phrase?: string;
+  original?: string;
+  morphology?: string;
+  transliteration: string;
+  phonetic?: string;
+  definition: string;
+}
+
+export interface VerseLexicon {
+  nasb: NasbLexiconRow[];
+  kjv: KjvLexiconEntry[];
+}
+
 export interface VerseAnalysis {
   reference: string;
   verse: number;
   language: InterlinearLanguage;
   tokens: InterlinearToken[];
+  text?: CriticalTextEdition[];
+  lexicon?: VerseLexicon;
 }
 
 export interface PassageAnalysis {
@@ -91,9 +123,12 @@ export interface PassageAnalysis {
   help?: string;
 }
 
+export type AnalyzeIncludeView = "text" | "lexicon";
+
 export interface AnalyzePassageOptions extends CoreOptions {
   full?: boolean;
   maxVerses?: number;
+  include?: AnalyzeIncludeView | string | readonly string[];
 }
 
 export interface ParallelRendering {
