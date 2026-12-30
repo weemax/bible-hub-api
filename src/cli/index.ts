@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { isBibleHubError } from "../core/errors.js";
 import { readPassage } from "../core/passage.js";
+import { resolveTranslation } from "../core/translations.js";
 import type { FetchLike, SleepLike } from "../core/types.js";
 import { VERSION } from "../version.js";
 import { parseCommandArgs } from "./args.js";
@@ -61,6 +62,7 @@ export async function runCli(
   const stderr: OutputWriter =
     deps.stderr ?? ((chunk: string) => process.stderr.write(chunk));
   const homeDir = deps.homeDir ?? homedir();
+  const env = deps.env ?? process.env;
   const rawBinPath = deps.binPath ?? process.argv[1] ?? CLI_NAME;
   const resolvedBinPath =
     rawBinPath === CLI_NAME ? CLI_NAME : resolve(rawBinPath);
@@ -92,10 +94,17 @@ export async function runCli(
       return 0;
     }
 
+    let defaultTranslation = DEFAULT_TRANSLATION;
+    try {
+      defaultTranslation = resolveTranslation(undefined, env).code;
+    } catch {
+      defaultTranslation = env["BIBLEHUB_TRANSLATION"]?.trim() || DEFAULT_TRANSLATION;
+    }
+
     const homeView = {
       bin: collapseHomePath(resolvedBinPath, homeDir),
       description: CLI_DESCRIPTION,
-      default_translation: DEFAULT_TRANSLATION,
+      default_translation: defaultTranslation,
       help: [...HOME_NEXT_STEPS],
     };
     writeStructured(stdout, homeView, parsed.json);
@@ -144,11 +153,12 @@ export async function runCli(
         return 2;
       }
 
+      const translationFlag = parsed.flags["translation"];
       const passage = await readPassage(parsed.positionals[0]!, {
         fetch: deps.fetch,
         baseUrl: deps.baseUrl,
         cacheDir: deps.cacheDir,
-        env: deps.env,
+        env,
         homeDir: deps.homeDir,
         refresh: Boolean(parsed.flags["refresh"]),
         maxConcurrency: deps.maxConcurrency,
@@ -156,6 +166,9 @@ export async function runCli(
         retryBaseDelayMs: deps.retryBaseDelayMs,
         retryMaxDelayMs: deps.retryMaxDelayMs,
         sleep: deps.sleep,
+        ...(typeof translationFlag === "string"
+          ? { translation: translationFlag }
+          : {}),
       });
       writeStructured(stdout, passage, parsed.json);
       return 0;

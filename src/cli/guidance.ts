@@ -45,16 +45,25 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     name: "read",
     summary: "Read a chapter, verse, or single-chapter verse range",
-    usage: 'biblehub read "<passage>" [--refresh] [--json]',
+    usage: 'biblehub read "<passage>" [--translation <slug>] [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
         required: true,
         description:
-          'Scripture Passage within a single chapter (e.g. "John 1", "John 1:1", "John 1:1-5")',
+          'Scripture Passage within a single chapter (e.g. "John 1", "John 1:1", "John 1:1-5", "Jude 4")',
       },
     ],
     flags: [
+      {
+        name: "--translation",
+        aliases: ["-t"],
+        takesValue: true,
+        valuePlaceholder: "<slug>",
+        defaultValue: "BIBLEHUB_TRANSLATION or bsb",
+        description:
+          "Translation slug or alias (e.g. bsb, niv, esv, nasb, nasb95, kjv)",
+      },
       {
         name: "--refresh",
         takesValue: false,
@@ -69,8 +78,8 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [
       'biblehub read "John 1"',
-      'biblehub read "John 1:1"',
-      'biblehub read "John 1:1-5" --json',
+      'biblehub read "John 1:1-5" --translation esv',
+      'biblehub read "Jude 4" --json',
     ],
   },
 ];
