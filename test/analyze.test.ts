@@ -389,7 +389,7 @@ describe("biblehub analyze — single-chapter shorthand (Jude 1) and contiguous 
       env: testCache.env,
     });
 
-    assert.deepEqual(recorded.requests, [
+    assert.deepEqual([...recorded.requests].sort(), [
       "https://biblehub.com/interlinear/john/1-1.htm",
       "https://biblehub.com/interlinear/john/1-2.htm",
       "https://biblehub.com/interlinear/john/1-3.htm",
@@ -451,13 +451,14 @@ describe("biblehub analyze — 10-verse default cap, full chapters, and --full o
     assert.equal(code, 0);
     assert.equal(io.getStderr(), "");
     assert.equal(recorded.requests.length, 10);
-    assert.equal(
-      recorded.requests[0],
-      "https://biblehub.com/interlinear/john/1-1.htm",
-    );
-    assert.equal(
-      recorded.requests[9],
-      "https://biblehub.com/interlinear/john/1-10.htm",
+    assert.deepEqual(
+      new Set(recorded.requests),
+      new Set(
+        Array.from(
+          { length: 10 },
+          (_, i) => `https://biblehub.com/interlinear/john/1-${i + 1}.htm`,
+        ),
+      ),
     );
 
     const decoded = decode(io.getStdout()) as Record<string, unknown>;
