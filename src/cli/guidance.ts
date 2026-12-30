@@ -20,6 +20,7 @@ export interface CommandSpec {
   arguments: readonly CommandArgumentSpec[];
   flags: readonly CommandFlagSpec[];
   examples: readonly string[];
+  subcommands?: readonly CommandSpec[];
 }
 
 export const CLI_NAME = "biblehub";
@@ -113,16 +114,86 @@ export const COMMANDS: readonly CommandSpec[] = [
       "biblehub define G3056 --json",
     ],
   },
+  {
+    name: "cache",
+    summary: "Inspect or purge the permanent local HTML cache",
+    usage: "biblehub cache <status|clear> [flags]",
+    arguments: [],
+    flags: [
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    subcommands: [
+      {
+        name: "status",
+        summary: "Report cache directory path, cached page count, and total disk size",
+        usage: "biblehub cache status [--json]",
+        arguments: [],
+        flags: [
+          {
+            name: "--json",
+            takesValue: false,
+            description: "Output structured JSON instead of TOON",
+          },
+        ],
+        examples: [
+          "biblehub cache status",
+          "biblehub cache status --json",
+        ],
+      },
+      {
+        name: "clear",
+        summary: "Remove all cached HTML pages or only entries matching a path prefix",
+        usage: "biblehub cache clear [--path <prefix>] [--json]",
+        arguments: [],
+        flags: [
+          {
+            name: "--path",
+            takesValue: true,
+            valuePlaceholder: "<prefix>",
+            description:
+              'Delete only cached entries matching a relative path prefix (e.g. "bsb/john" or "greek/3056")',
+          },
+          {
+            name: "--json",
+            takesValue: false,
+            description: "Output structured JSON instead of TOON",
+          },
+        ],
+        examples: [
+          "biblehub cache clear",
+          "biblehub cache clear --path bsb/john",
+          "biblehub cache clear --path greek/3056 --json",
+        ],
+      },
+    ],
+    examples: [
+      "biblehub cache status",
+      "biblehub cache clear",
+      "biblehub cache clear --path bsb/john",
+    ],
+  },
 ];
 
 export const HOME_NEXT_STEPS: readonly string[] = [
   'Run `biblehub read "John 1:1-5"` to read a passage in BSB',
   "Run `biblehub define G3056` to inspect a Greek or Hebrew Lexicon Entry",
+  "Run `biblehub cache status` to inspect the local HTML cache",
   "Run `biblehub read --help` for options and examples",
 ];
 
 export function findCommandSpec(name: string): CommandSpec | undefined {
   return COMMANDS.find((cmd) => cmd.name === name);
+}
+
+export function findSubcommandSpec(
+  parent: CommandSpec,
+  name: string,
+): CommandSpec | undefined {
+  return parent.subcommands?.find((sub) => sub.name === name);
 }
 
 export function formatValidFlags(flags: readonly CommandFlagSpec[]): string {
@@ -133,16 +204,35 @@ export function formatValidFlags(flags: readonly CommandFlagSpec[]): string {
   return `${names.join(", ")} (--help always allowed)`;
 }
 
-export function buildCommandHelp(spec: CommandSpec): Record<string, unknown> {
+export function buildCommandHelp(
+  spec: CommandSpec,
+  parentName?: string,
+): Record<string, unknown> {
+  const fullCommand = parentName
+    ? `${CLI_NAME} ${parentName} ${spec.name}`
+    : `${CLI_NAME} ${spec.name}`;
   return {
-    command: `${CLI_NAME} ${spec.name}`,
+    command: fullCommand,
     summary: spec.summary,
     usage: spec.usage,
-    arguments: spec.arguments.map((arg) => ({
-      name: arg.name,
-      required: arg.required,
-      description: arg.description,
-    })),
+    ...(spec.subcommands && spec.subcommands.length > 0
+      ? {
+          subcommands: spec.subcommands.map((sub) => ({
+            name: sub.name,
+            summary: sub.summary,
+            usage: sub.usage,
+          })),
+        }
+      : {}),
+    ...(spec.arguments.length > 0
+      ? {
+          arguments: spec.arguments.map((arg) => ({
+            name: arg.name,
+            required: arg.required,
+            description: arg.description,
+          })),
+        }
+      : { arguments: [] }),
     flags: [
       ...spec.flags.map((flag) => ({
         flag: flag.valuePlaceholder

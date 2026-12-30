@@ -1,9 +1,12 @@
 export {
   CACHE_HTML_DIRNAME,
+  clearCache,
   createHtmlCache,
+  getCacheStatus,
   normalizeCacheKey,
   resolveCacheDir,
   type CacheDirOptions,
+  type ClearCacheOptions,
   type HtmlCache,
 } from "./cache.js";
 export {
@@ -49,6 +52,8 @@ export {
   type TranslationInfo,
 } from "./translations.js";
 export type {
+  CacheStatus,
+  ClearCacheResult,
   CoreOptions,
   DefineStrongsOptions,
   FetchLike,
