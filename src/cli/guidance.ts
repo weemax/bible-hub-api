@@ -45,7 +45,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     name: "read",
     summary: "Read a chapter, verse, or single-chapter verse range",
-    usage: 'biblehub read "<passage>" [--json]',
+    usage: 'biblehub read "<passage>" [--refresh] [--json]',
     arguments: [
       {
         name: "passage",
@@ -55,6 +55,12 @@ export const COMMANDS: readonly CommandSpec[] = [
       },
     ],
     flags: [
+      {
+        name: "--refresh",
+        takesValue: false,
+        description:
+          "Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache",
+      },
       {
         name: "--json",
         takesValue: false,
