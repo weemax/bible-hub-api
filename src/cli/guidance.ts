@@ -83,6 +83,37 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
   },
   {
+    name: "define",
+    summary: "Look up a Lexicon Entry by Greek or Hebrew Strong's Number",
+    usage: "biblehub define <strongs> [--refresh] [--json]",
+    arguments: [
+      {
+        name: "strongs",
+        required: true,
+        description:
+          "Strong's Number prefixed with G (Greek) or H (Hebrew/Aramaic), e.g. G3056, H7225",
+      },
+    ],
+    flags: [
+      {
+        name: "--refresh",
+        takesValue: false,
+        description:
+          "Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache",
+      },
+      {
+        name: "--json",
+        takesValue: false,
+        description: "Output structured JSON instead of TOON",
+      },
+    ],
+    examples: [
+      "biblehub define G3056",
+      "biblehub define H7225",
+      "biblehub define G3056 --json",
+    ],
+  },
+  {
     name: "occurrences",
     summary:
       "List biblical occurrences of a Strong's Number with pagination and book filtering",
@@ -131,7 +162,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [
       "biblehub occurrences G3056",
-      'biblehub occurrences G3056 --book john --limit 10',
+      "biblehub occurrences G3056 --book john --limit 10",
       "biblehub occurrences H7225 --offset 25 --limit 25",
     ],
   },
@@ -139,6 +170,7 @@ export const COMMANDS: readonly CommandSpec[] = [
 
 export const HOME_NEXT_STEPS: readonly string[] = [
   'Run `biblehub read "John 1:1-5"` to read a passage in BSB',
+  "Run `biblehub define G3056` to inspect a Greek or Hebrew Lexicon Entry",
   "Run `biblehub occurrences G3056` to list biblical occurrences of a Strong's Number",
   "Run `biblehub read --help` for options and examples",
 ];

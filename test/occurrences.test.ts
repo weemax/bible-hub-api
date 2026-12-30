@@ -32,22 +32,26 @@ describe("parseStrongsNumber", () => {
       language: "greek",
       number: 3056,
       canonical: "G3056",
+      urlPath: "/greek/3056.htm",
     });
     assert.deepEqual(parseStrongsNumber("  g03056 "), {
       language: "greek",
       number: 3056,
       canonical: "G3056",
+      urlPath: "/greek/3056.htm",
     });
     assert.deepEqual(parseStrongsNumber("h7225"), {
       language: "hebrew",
       number: 7225,
       canonical: "H7225",
+      urlPath: "/hebrew/7225.htm",
     });
     assert.deepEqual(parseStrongsNumber("H1254A"), {
       language: "hebrew",
       number: 1254,
       suffix: "a",
       canonical: "H1254a",
+      urlPath: "/hebrew/1254a.htm",
     });
   });
 

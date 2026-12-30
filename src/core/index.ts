@@ -7,16 +7,16 @@ export {
   type HtmlCache,
 } from "./cache.js";
 export {
+  DEFAULT_OCCURRENCES_LIMIT,
+  DEFAULT_OCCURRENCES_OFFSET,
+  listOccurrences,
+} from "./concordance.js";
+export {
   BibleHubError,
   isBibleHubError,
   type BibleHubErrorCode,
   type BibleHubErrorOptions,
 } from "./errors.js";
-export {
-  DEFAULT_OCCURRENCES_LIMIT,
-  DEFAULT_OCCURRENCES_OFFSET,
-  listOccurrences,
-} from "./concordance.js";
 export {
   createPageFetcher,
   DEFAULT_BASE_URL,
@@ -29,11 +29,13 @@ export {
   type FetchHtmlResult,
   type PageFetcher,
 } from "./http.js";
+export { defineStrongs } from "./lexicon.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
 export {
   parseConcordanceHtml,
   type ParsedConcordance,
 } from "./parsers/concordance.js";
+export { parseLexiconHtml } from "./parsers/lexicon.js";
 export { readPassage } from "./passage.js";
 export {
   BOOKS,
@@ -43,8 +45,8 @@ export {
 } from "./reference.js";
 export {
   parseStrongsNumber,
+  type ParsedStrongsNumber,
   type StrongsLanguage,
-  type StrongsNumber,
 } from "./strongs.js";
 export {
   DEFAULT_TRANSLATION_SLUG,
@@ -59,14 +61,22 @@ export type {
   ConcordanceEntry,
   ConcordanceOccurrence,
   CoreOptions,
+  DefineStrongsOptions,
   FetchLike,
+  LexicalSummary,
+  LexiconEntry,
   ListOccurrencesOptions,
+  NasExhaustiveConcordance,
+  NasTranslationCount,
   Passage,
   PassageFootnote,
   PassageHeading,
   PassageReference,
   PassageVerse,
   ReadPassageOptions,
+  ScholarlyLexiconSection,
+  ScholarlyLexiconSource,
   SleepLike,
   Testament,
+  TopicalLexiconSection,
 } from "./types.js";

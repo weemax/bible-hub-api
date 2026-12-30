@@ -64,6 +64,63 @@ export interface ReadPassageOptions extends CoreOptions {
   translation?: string;
 }
 
+export interface LexicalSummary {
+  title?: string;
+  original_word?: string;
+  part_of_speech?: string;
+  transliteration?: string;
+  pronunciation?: string;
+  phonetic_spelling?: string;
+  kjv?: string;
+  nasb?: string;
+  word_origin?: string;
+  definition?: string;
+}
+
+export interface NasTranslationCount {
+  rendering: string;
+  count: number;
+}
+
+export interface NasExhaustiveConcordance {
+  word_origin?: string;
+  definition?: string;
+  translations: NasTranslationCount[];
+}
+
+export type ScholarlyLexiconSource =
+  | "Thayer's Greek Lexicon"
+  | "Brown-Driver-Briggs";
+
+export interface ScholarlyLexiconSection {
+  source: ScholarlyLexiconSource;
+  text: string;
+  total_chars: number;
+  truncated?: boolean;
+}
+
+export interface TopicalLexiconSection {
+  text: string;
+  total_chars: number;
+  truncated?: boolean;
+}
+
+export interface LexiconEntry {
+  strongs: string;
+  language: "greek" | "hebrew";
+  base_entry?: string;
+  summary?: LexicalSummary;
+  strongs_concordance?: string;
+  helps_word_studies?: string;
+  nas_concordance?: NasExhaustiveConcordance;
+  lexicon?: ScholarlyLexiconSection;
+  topical_lexicon?: TopicalLexiconSection;
+  forms_and_transliterations?: string[];
+  help?: string[];
+}
+
+export type DefineStrongsOptions = CoreOptions;
+
 export interface ConcordanceOccurrence {
   reference: string;
   book: string;
