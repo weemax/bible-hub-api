@@ -13,7 +13,21 @@ export {
 } from "./http.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
 export { readPassage } from "./passage.js";
-export { parsePassageReference, type BookMetadata } from "./reference.js";
+export {
+  BOOKS,
+  lookupBook,
+  parsePassageReference,
+  type BookMetadata,
+} from "./reference.js";
+export {
+  DEFAULT_TRANSLATION_SLUG,
+  findTranslationByUrlSlug,
+  isTranslationSupportedForTestament,
+  resolveTranslation,
+  TRANSLATIONS,
+  type TranslationCoverage,
+  type TranslationInfo,
+} from "./translations.js";
 export type {
   CoreOptions,
   FetchLike,
@@ -23,4 +37,5 @@ export type {
   PassageReference,
   PassageVerse,
   ReadPassageOptions,
+  Testament,
 } from "./types.js";

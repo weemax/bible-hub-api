@@ -2,37 +2,100 @@ import { BibleHubError } from "./errors.js";
 import { createPageFetcher } from "./http.js";
 import { parseChapterHtml } from "./parsers/chapter.js";
 import { parsePassageReference } from "./reference.js";
-import type { Passage, ReadPassageOptions } from "./types.js";
+import {
+  isTranslationSupportedForTestament,
+  resolveTranslation,
+} from "./translations.js";
+import type { Passage, PassageFootnote, ReadPassageOptions } from "./types.js";
 
-const DEFAULT_TRANSLATION_SLUG = "bsb";
-const DEFAULT_TRANSLATION_CODE = "BSB";
-const DEFAULT_TRANSLATION_NAME = "Berean Standard Bible";
+function formatOmittedNote(omittedVerses: readonly number[], translationCode: string): string {
+  if (omittedVerses.length === 1) {
+    return `Verse ${omittedVerses[0]} is omitted in ${translationCode} (see footnotes or compare with KJV).`;
+  }
+  return `Verses ${omittedVerses.join(", ")} are omitted in ${translationCode} (see footnotes or compare with KJV).`;
+}
+
+function collectRelevantFootnotes(
+  allFootnotes: readonly PassageFootnote[],
+  start: number,
+  end: number,
+  omittedInSlice: readonly number[],
+): PassageFootnote[] {
+  const result = allFootnotes.filter((f) => f.verse >= start && f.verse <= end);
+  if (omittedInSlice.length === 0) {
+    return result;
+  }
+
+  const seen = new Set(result.map((f) => `${f.verse}:${f.marker}`));
+  for (const omittedVerse of omittedInSlice) {
+    const hasDirectNote = result.some((f) => f.verse === omittedVerse);
+    if (hasDirectNote) {
+      continue;
+    }
+    const verseMention = new RegExp(`\\b${omittedVerse}\\b`);
+    for (const candidate of allFootnotes) {
+      const key = `${candidate.verse}:${candidate.marker}`;
+      if (
+        candidate.verse === omittedVerse - 1 &&
+        !seen.has(key) &&
+        verseMention.test(candidate.text)
+      ) {
+        result.push(candidate);
+        seen.add(key);
+      }
+    }
+  }
+
+  result.sort((a, b) => a.verse - b.verse || a.marker.localeCompare(b.marker));
+  return result;
+}
 
 export async function readPassage(
   referenceInput: string,
   options: ReadPassageOptions = {},
 ): Promise<Passage> {
   const ref = parsePassageReference(referenceInput);
+  const translation = resolveTranslation(options.translation, options.env);
+  if (!isTranslationSupportedForTestament(translation, ref.testament)) {
+    const coveredTestament =
+      translation.coverage === "nt" ? "New Testament" : "Old Testament";
+    const requestedTestament =
+      ref.testament === "ot" ? "Old Testament" : "New Testament";
+    throw new BibleHubError(
+      "TRANSLATION_UNSUPPORTED",
+      `${translation.name} (${translation.code}) only covers the ${coveredTestament} and does not include ${ref.bookName} (${requestedTestament})`,
+      {
+        help: `Choose a full-Bible translation instead, e.g. \`biblehub read "${ref.canonical}" --translation bsb\`.`,
+        details: {
+          passage: ref.canonical,
+          translation: translation.code,
+          coverage: translation.coverage,
+          testament: ref.testament,
+        },
+      },
+    );
+  }
   const fetcher = createPageFetcher(options);
-  const path = `/${DEFAULT_TRANSLATION_SLUG}/${ref.bookSlug}/${ref.chapter}.htm`;
+  const path = `/${translation.slug}/${ref.bookSlug}/${ref.chapter}.htm`;
 
   const result = await fetcher.fetchHtml(path);
   if (result.status === 404 || result.html === null) {
     throw new BibleHubError(
       "PASSAGE_NOT_FOUND",
-      `Passage "${ref.canonical}" was not found in ${DEFAULT_TRANSLATION_CODE}`,
+      `Passage "${ref.canonical}" was not found in ${translation.code}`,
       {
         help: `Verify the book and chapter in "${ref.canonical}" and retry.`,
-        details: { passage: ref.canonical, translation: DEFAULT_TRANSLATION_CODE, path },
+        details: { passage: ref.canonical, translation: translation.code, path },
       },
     );
   }
 
-  const parsed = parseChapterHtml(result.html, `${ref.canonical} (${DEFAULT_TRANSLATION_CODE})`);
+  const parsed = parseChapterHtml(result.html, `${ref.canonical} (${translation.code})`);
 
   let headings = parsed.headings;
   let verses = parsed.verses;
   let footnotes = parsed.footnotes;
+  let omittedVerses = parsed.omittedVerses;
 
   if (ref.startVerse !== undefined && ref.endVerse !== undefined) {
     const start = ref.startVerse;
@@ -61,20 +124,28 @@ export async function readPassage(
         },
       );
     }
+    omittedVerses = verses.filter((v) => v.omitted).map((v) => v.verse);
     headings = parsed.headings.filter(
       (h) => h.before_verse >= start && h.before_verse <= end,
     );
-    footnotes = parsed.footnotes.filter(
-      (f) => f.verse >= start && f.verse <= end,
+    footnotes = collectRelevantFootnotes(
+      parsed.footnotes,
+      start,
+      end,
+      omittedVerses,
     );
   }
 
   return {
     passage: ref.canonical,
-    translation: DEFAULT_TRANSLATION_CODE,
-    translation_name: DEFAULT_TRANSLATION_NAME,
+    translation: translation.code,
+    translation_name: translation.name,
     headings,
     verses,
+    ...(omittedVerses.length > 0 ? { omitted_verses: omittedVerses } : {}),
     footnotes,
+    ...(omittedVerses.length > 0
+      ? { note: formatOmittedNote(omittedVerses, translation.code) }
+      : {}),
   };
 }

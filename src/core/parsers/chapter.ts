@@ -10,6 +10,7 @@ import type {
 export interface ParsedChapter {
   headings: PassageHeading[];
   verses: PassageVerse[];
+  omittedVerses: number[];
   footnotes: PassageFootnote[];
 }
 
@@ -64,10 +65,22 @@ function parseVerseNumber(raw: string): number | null {
   return num > 0 ? num : null;
 }
 
+function isLegacyFontHeading($: cheerio.CheerioAPI, el: Element): boolean {
+  if (el.tagName.toLowerCase() !== "font") {
+    return false;
+  }
+  if (!el.attribs?.["color"]) {
+    return false;
+  }
+  const $el = $(el);
+  return $el.find("b").length > 0 && $el.find(".reftext").length === 0;
+}
+
 function isFootnoteBoundary(el: Element): boolean {
   const id = el.attribs?.["id"];
   if (id === "fnlink") return true;
   if (hasClass(el, "mainfootnotes")) return true;
+  if (hasClass(el, "footnotesbot") || hasClass(el, "nivfootnotesbot")) return true;
   const tag = el.tagName.toLowerCase();
   if (tag === "hr") return true;
   if (tag === "a") {
@@ -79,12 +92,59 @@ function isFootnoteBoundary(el: Element): boolean {
   return false;
 }
 
-function parseBsbFootnotes(
+function extractFootnoteNodeText(node: AnyNode): string {
+  if (node.type === "text") {
+    return node.data;
+  }
+  if (node.type !== "tag") {
+    return "";
+  }
+  const el = node as Element;
+  let text = "";
+  for (const child of el.children) {
+    text += extractFootnoteNodeText(child);
+  }
+  if (hasClass(el, "fnv")) {
+    return `${text} `;
+  }
+  return text;
+}
+
+function collectFootnoteNodes(
+  container: cheerio.Cheerio<AnyNode>,
+): AnyNode[] {
+  const fnLink = container.find("#fnlink").first();
+  if (fnLink.length > 0) {
+    return fnLink.contents().toArray();
+  }
+
+  const mainFootnotes = container.find(".mainfootnotes").first();
+  if (mainFootnotes.length > 0) {
+    return mainFootnotes.contents().toArray();
+  }
+
+  // Unwrapped footnotes (e.g. NASB 2020) sit directly in div.padleft after <a name="fn">
+  const directNodes = container.contents().toArray();
+  const startIdx = directNodes.findIndex(
+    (node) =>
+      node.type === "tag" &&
+      (hasClass(node as Element, "footnotesbot") ||
+        hasClass(node as Element, "nivfootnotesbot") ||
+        hasClass(node as Element, "fnverse")),
+  );
+  if (startIdx >= 0) {
+    return directNodes.slice(startIdx);
+  }
+
+  return [];
+}
+
+function parseChapterFootnotes(
   $: cheerio.CheerioAPI,
   container: cheerio.Cheerio<AnyNode>,
 ): PassageFootnote[] {
-  const fnRoot = container.find("#fnlink").first();
-  if (fnRoot.length === 0) {
+  const nodes = collectFootnoteNodes(container);
+  if (nodes.length === 0) {
     return [];
   }
 
@@ -109,7 +169,7 @@ function parseBsbFootnotes(
     buffer = "";
   };
 
-  for (const node of fnRoot.contents().toArray()) {
+  for (const node of nodes) {
     if (node.type === "text") {
       if (currentVerse !== null && currentMarker !== null) {
         buffer += node.data;
@@ -124,8 +184,14 @@ function parseBsbFootnotes(
     const el = node as Element;
     const tag = el.tagName.toLowerCase();
 
-    if (tag === "br") {
-      flush();
+    if (tag === "br" || tag === "hr") {
+      if (currentVerse !== null && currentMarker !== null) {
+        flush();
+      }
+      continue;
+    }
+
+    if (hasClass(el, "mainfootnoteshdg")) {
       continue;
     }
 
@@ -141,16 +207,15 @@ function parseBsbFootnotes(
     }
 
     if (hasClass(el, "footnotesbot") || hasClass(el, "nivfootnotesbot")) {
+      if (currentVerse !== null && currentMarker !== null && buffer.trim()) {
+        flush();
+      }
       currentMarker = normalizeWhitespace($(el).text()).replace(/^\[|\]$/g, "");
       continue;
     }
 
     if (currentVerse !== null && currentMarker !== null) {
-      if (hasClass(el, "fnv")) {
-        buffer += `${$(el).text()} `;
-      } else {
-        buffer += $(el).text();
-      }
+      buffer += extractFootnoteNodeText(el);
     }
   }
 
@@ -162,7 +227,10 @@ export function parseChapterHtml(
   html: string,
   contextLabel = "chapter",
 ): ParsedChapter {
-  const $ = cheerio.load(html);
+  // Strip unclosed NASB 2020 inline Strong's tags (<MG746>, <MG32a>, <MH430>)
+  // before DOM parsing so parse5 does not create deeply nested wrapper chains.
+  const sanitizedHtml = html.replace(/<\/?M[GH]\d+[a-z]?>/gi, "");
+  const $ = cheerio.load(sanitizedHtml);
 
   let root = $("#leftbox .chap").first();
   if (root.length === 0) {
@@ -181,7 +249,8 @@ export function parseChapterHtml(
 
   const headings: PassageHeading[] = [];
   const pendingHeadings: string[] = [];
-  const verses: PassageVerse[] = [];
+  const verseByNumber = new Map<number, PassageVerse>();
+  const seenVerseNumbers = new Set<number>();
 
   let currentVerseNum: number | null = null;
   let currentVerseText = "";
@@ -189,9 +258,10 @@ export function parseChapterHtml(
 
   const flushVerse = () => {
     if (currentVerseNum !== null) {
+      seenVerseNumbers.add(currentVerseNum);
       const cleaned = normalizeWhitespace(currentVerseText);
       if (cleaned.length > 0) {
-        verses.push({ verse: currentVerseNum, text: cleaned });
+        verseByNumber.set(currentVerseNum, { verse: currentVerseNum, text: cleaned });
       }
     }
     currentVerseNum = null;
@@ -240,7 +310,10 @@ export function parseChapterHtml(
       return;
     }
 
-    if (tag === "p" && hasAnyClass(el, HEADING_CLASSES)) {
+    if (
+      (tag === "p" && hasAnyClass(el, HEADING_CLASSES)) ||
+      isLegacyFontHeading($, el)
+    ) {
       flushVerse();
       const headingText = extractHeadingText($, el);
       if (headingText.length > 0) {
@@ -275,17 +348,36 @@ export function parseChapterHtml(
 
   flushVerse();
 
-  if (verses.length === 0) {
+  if (verseByNumber.size === 0) {
     throw new BibleHubError(
       "PARSE_ERROR",
-      `Parsed zero verses for ${contextLabel}`,
+      `Parsed zero readable verses for ${contextLabel}`,
       {
         help: "The fetched BibleHub page did not contain readable verse text.",
       },
     );
   }
 
-  const footnotes = parseBsbFootnotes($, root);
+  let maxVerse = 0;
+  for (const num of seenVerseNumbers) {
+    if (num > maxVerse) {
+      maxVerse = num;
+    }
+  }
 
-  return { headings, verses, footnotes };
+  const verses: PassageVerse[] = [];
+  const omittedVerses: number[] = [];
+  for (let v = 1; v <= maxVerse; v++) {
+    const existing = verseByNumber.get(v);
+    if (existing) {
+      verses.push(existing);
+    } else {
+      verses.push({ verse: v, text: "", omitted: true });
+      omittedVerses.push(v);
+    }
+  }
+
+  const footnotes = parseChapterFootnotes($, root);
+
+  return { headings, verses, omittedVerses, footnotes };
 }
