@@ -4,6 +4,7 @@ import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
 import {
   BibleHubError,
+  DEFAULT_LEXICON_TRUNCATION_CHARS,
   defineStrongs,
   parseStrongsNumber,
 } from "../src/index.js";
@@ -17,6 +18,7 @@ const greek3056Html = loadFixtureHtml("greek/3056.htm");
 const greek2316Html = loadFixtureHtml("greek/2316.htm");
 const hebrew7225Html = loadFixtureHtml("hebrew/7225.htm");
 const hebrew1254Html = loadFixtureHtml("hebrew/1254.htm");
+const hebrew1254aHtml = loadFixtureHtml("hebrew/1254a.htm");
 
 let testCache: ReturnType<typeof createTempCacheDir>;
 
@@ -158,6 +160,8 @@ describe("Strong's Number parsing and CLI validation", () => {
     assert.equal(ioFlag.getStderr(), "");
     const flagOut = decode(ioFlag.getStdout()) as Record<string, unknown>;
     assert.ok(String(flagOut.error).includes("--bogus"));
+    assert.ok(String(flagOut.help).includes("--section"));
+    assert.ok(String(flagOut.help).includes("--full"));
     assert.ok(String(flagOut.help).includes("--refresh"));
     assert.ok(String(flagOut.help).includes("--json"));
 
@@ -173,6 +177,9 @@ describe("Strong's Number parsing and CLI validation", () => {
     const helpOut = decode(ioHelp.getStdout()) as Record<string, unknown>;
     assert.equal(helpOut.command, "biblehub define");
     assert.ok(Array.isArray(helpOut.flags));
+    const flagNames = (helpOut.flags as Array<{ flag: string }>).map((f) => f.flag);
+    assert.ok(flagNames.some((f) => f.startsWith("--section")));
+    assert.ok(flagNames.includes("--full"));
     assert.ok(Array.isArray(helpOut.examples));
 
     assert.equal(recorded.requests.length, 0);
@@ -188,6 +195,7 @@ describe("biblehub define — Greek Lexicon Entry (G3056, G2316)", () => {
     const entry = await defineStrongs("g3056", {
       fetch: recorded.fetch,
       env: testCache.env,
+      full: true,
     });
 
     assert.deepEqual(recorded.requests, ["https://biblehub.com/greek/3056.htm"]);
@@ -255,6 +263,7 @@ describe("biblehub define — Greek Lexicon Entry (G3056, G2316)", () => {
     assert.ok(entry.lexicon.text.includes("see Sophocles Lexicon, under the word, 10)."));
     assert.ok(!entry.lexicon.text.includes("topic:word"));
     assert.equal(entry.lexicon.total_chars, entry.lexicon.text.length);
+    assert.equal(entry.lexicon.truncated, undefined);
     assert.ok(entry.lexicon.total_chars > 14_000);
 
     // Topical Lexicon (recovered after Thayer's broken tags)
@@ -262,7 +271,9 @@ describe("biblehub define — Greek Lexicon Entry (G3056, G2316)", () => {
     assert.ok(entry.topical_lexicon.text.startsWith("Scope of Meaning and Range of Use"));
     assert.ok(entry.topical_lexicon.text.includes("faith becomes sight."));
     assert.equal(entry.topical_lexicon.total_chars, entry.topical_lexicon.text.length);
+    assert.equal(entry.topical_lexicon.truncated, undefined);
     assert.ok(entry.topical_lexicon.total_chars > 5_000);
+    assert.equal(entry.help, undefined);
 
     // Forms and Transliterations
     assert.ok(Array.isArray(entry.forms_and_transliterations));
@@ -330,6 +341,7 @@ describe("biblehub define — Hebrew Lexicon Entries (H7225, H1254)", () => {
     const entry = await defineStrongs("h7225", {
       fetch: recorded.fetch,
       env: testCache.env,
+      full: true,
     });
 
     assert.deepEqual(recorded.requests, [
@@ -396,7 +408,7 @@ describe("biblehub define — Hebrew Lexicon Entries (H7225, H1254)", () => {
     });
     const io = createRecorder();
 
-    const code = await runCli(["define", "H1254", "--json"], {
+    const code = await runCli(["define", "H1254", "--full", "--json"], {
       fetch: recorded.fetch,
       stdout: io.stdout,
       stderr: io.stderr,
@@ -589,5 +601,486 @@ describe("biblehub define — caching, --refresh, and runtime errors", () => {
     assert.equal(io.getStderr(), "");
     const parsed = decode(io.getStdout()) as Record<string, unknown>;
     assert.equal(parsed.code, "PARSE_ERROR");
+  });
+});
+
+describe("biblehub define — default truncation and --full (Ticket #7)", () => {
+  it("truncates Thayer's and Topical Lexicon to ~1,000 chars by default while keeping summary, Strong's, HELPS, and NAS full with contextual help hints", async () => {
+    const recorded = createFixtureFetch({
+      "/greek/3056.htm": { body: greek3056Html },
+    });
+
+    const entry = await defineStrongs("G3056", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
+
+    assert.equal(DEFAULT_LEXICON_TRUNCATION_CHARS, 1000);
+    assert.equal(entry.strongs, "G3056");
+
+    // Full core sections are never truncated
+    assert.equal(entry.summary?.original_word, "λόγος");
+    assert.ok(entry.strongs_concordance?.includes("see GREEK lego"));
+    assert.ok(entry.helps_word_studies?.includes("preeminently used of Christ (Jn 1:1)"));
+    assert.equal(entry.nas_concordance?.translations.length, 38);
+
+    // Thayer's truncated cleanly
+    assert.ok(entry.lexicon);
+    assert.equal(entry.lexicon.source, "Thayer's Greek Lexicon");
+    assert.equal(entry.lexicon.truncated, true);
+    assert.ok(entry.lexicon.total_chars > 14_000);
+    assert.ok(entry.lexicon.text.length <= DEFAULT_LEXICON_TRUNCATION_CHARS);
+    assert.ok(entry.lexicon.text.length >= 700);
+    assert.ok(entry.lexicon.text.endsWith("..."));
+    assert.ok(entry.lexicon.text.startsWith("STRONGS NT 3056: λόγος"));
+
+    // Topical Lexicon truncated cleanly
+    assert.ok(entry.topical_lexicon);
+    assert.equal(entry.topical_lexicon.truncated, true);
+    assert.ok(entry.topical_lexicon.total_chars > 5_000);
+    assert.ok(entry.topical_lexicon.text.length <= DEFAULT_LEXICON_TRUNCATION_CHARS);
+    assert.ok(entry.topical_lexicon.text.length >= 700);
+    assert.ok(entry.topical_lexicon.text.endsWith("..."));
+
+    // Contextual AXI help hints
+    assert.ok(Array.isArray(entry.help));
+    assert.ok(
+      entry.help.some((hint) => hint.includes("biblehub define G3056 --section lexicon")),
+    );
+    assert.ok(
+      entry.help.some((hint) => hint.includes("biblehub define G3056 --section topical")),
+    );
+    assert.ok(
+      entry.help.some((hint) => hint.includes("biblehub define G3056 --full")),
+    );
+  });
+
+  it("truncates Brown-Driver-Briggs and Topical Lexicon by default on Hebrew H7225 and returns untruncated entry with --full via CLI", async () => {
+    const recorded = createFixtureFetch({
+      "/hebrew/7225.htm": { body: hebrew7225Html },
+    });
+
+    // Default CLI call (TOON)
+    const ioDefault = createRecorder();
+    const defaultCode = await runCli(["define", "H7225"], {
+      fetch: recorded.fetch,
+      stdout: ioDefault.stdout,
+      stderr: ioDefault.stderr,
+      env: testCache.env,
+    });
+    assert.equal(defaultCode, 0);
+    assert.equal(ioDefault.getStderr(), "");
+    const defaultOut = decode(ioDefault.getStdout()) as Record<string, unknown>;
+    const defaultLex = defaultOut.lexicon as {
+      source: string;
+      text: string;
+      total_chars: number;
+      truncated?: boolean;
+    };
+    const defaultTopical = defaultOut.topical_lexicon as {
+      text: string;
+      total_chars: number;
+      truncated?: boolean;
+    };
+    assert.equal(defaultLex.source, "Brown-Driver-Briggs");
+    assert.equal(defaultLex.truncated, true);
+    assert.ok(defaultLex.total_chars > 2_000);
+    assert.ok(defaultLex.text.length <= DEFAULT_LEXICON_TRUNCATION_CHARS);
+    assert.ok(defaultLex.text.endsWith("..."));
+
+    assert.equal(defaultTopical.truncated, true);
+    assert.ok(defaultTopical.total_chars > 5_000);
+    assert.ok(defaultTopical.text.length <= DEFAULT_LEXICON_TRUNCATION_CHARS);
+    assert.ok(defaultTopical.text.endsWith("..."));
+
+    const help = defaultOut.help as string[];
+    assert.ok(Array.isArray(help));
+    assert.ok(
+      help.some((h) => h.includes("biblehub define H7225 --section lexicon") && h.includes("Brown-Driver-Briggs")),
+    );
+    assert.ok(help.some((h) => h.includes("biblehub define H7225 --full")));
+
+    // --full CLI call (JSON) serves from cache with 0 extra HTTP calls and no truncation hints
+    const ioFull = createRecorder();
+    const fullCode = await runCli(["define", "H7225", "--full", "--json"], {
+      fetch: recorded.fetch,
+      stdout: ioFull.stdout,
+      stderr: ioFull.stderr,
+      env: testCache.env,
+    });
+    assert.equal(fullCode, 0);
+    assert.equal(ioFull.getStderr(), "");
+    assert.equal(recorded.requests.length, 1);
+
+    const fullOut = JSON.parse(ioFull.getStdout()) as Record<string, unknown>;
+    const fullLex = fullOut.lexicon as {
+      text: string;
+      total_chars: number;
+      truncated?: boolean;
+    };
+    const fullTopical = fullOut.topical_lexicon as {
+      text: string;
+      total_chars: number;
+      truncated?: boolean;
+    };
+    assert.equal(fullLex.truncated, undefined);
+    assert.equal(fullLex.text.length, fullLex.total_chars);
+    assert.ok(fullLex.text.includes("Proverbs 4:7 (of wisdom)."));
+    assert.equal(fullTopical.truncated, undefined);
+    assert.equal(fullTopical.text.length, fullTopical.total_chars);
+    assert.ok(fullTopical.text.includes("Philippians 1:6"));
+    assert.equal("help" in fullOut, false);
+  });
+
+  it("omits truncated flag and truncation hints when lexicon sections are already under 1,000 characters", async () => {
+    const shortHtml = `
+      <html><body><div id="leftbox"><div class="padleft">
+        <div class="vheading">Lexical Summary</div>
+        <div align="left"><span class="toptitle2">short: brief entry</span></div>
+        <p><span class="tophdg">Transliteration: </span>short<br></p>
+        <div class="vheading2">Brown-Driver-Briggs</div>
+        <p>A concise Brown-Driver-Briggs entry well below one thousand characters.</p>
+        <div class="vheading2">Topical Lexicon</div>
+        <p>A short topical overview.</p>
+      </div></div></body></html>
+    `;
+    const recorded = createFixtureFetch({
+      "/hebrew/999.htm": { body: shortHtml },
+    });
+
+    const entry = await defineStrongs("H999", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
+
+    assert.ok(entry.lexicon);
+    assert.equal(entry.lexicon.truncated, undefined);
+    assert.equal(entry.lexicon.total_chars, entry.lexicon.text.length);
+    assert.ok(entry.topical_lexicon);
+    assert.equal(entry.topical_lexicon.truncated, undefined);
+    assert.equal(entry.topical_lexicon.total_chars, entry.topical_lexicon.text.length);
+    assert.equal(entry.help, undefined);
+  });
+});
+
+describe("biblehub define — --section filtering and validation (Ticket #7)", () => {
+  it("returns only the requested section untruncated for each valid section name and supports comma-separated lists", async () => {
+    const recorded = createFixtureFetch({
+      "/greek/3056.htm": { body: greek3056Html },
+    });
+
+    // --section lexicon returns full untruncated Thayer's only
+    const ioLex = createRecorder();
+    const lexCode = await runCli(["define", "G3056", "--section", "lexicon", "--json"], {
+      fetch: recorded.fetch,
+      stdout: ioLex.stdout,
+      stderr: ioLex.stderr,
+      env: testCache.env,
+    });
+    assert.equal(lexCode, 0);
+    assert.equal(ioLex.getStderr(), "");
+    const lexOut = JSON.parse(ioLex.getStdout()) as Record<string, unknown>;
+    assert.equal(lexOut.strongs, "G3056");
+    assert.equal(lexOut.language, "greek");
+    assert.equal("summary" in lexOut, false);
+    assert.equal("strongs_concordance" in lexOut, false);
+    assert.equal("helps_word_studies" in lexOut, false);
+    assert.equal("nas_concordance" in lexOut, false);
+    assert.equal("topical_lexicon" in lexOut, false);
+    assert.equal("forms_and_transliterations" in lexOut, false);
+    assert.equal("help" in lexOut, false);
+    const lexSection = lexOut.lexicon as {
+      source: string;
+      text: string;
+      total_chars: number;
+      truncated?: boolean;
+    };
+    assert.equal(lexSection.source, "Thayer's Greek Lexicon");
+    assert.equal(lexSection.truncated, undefined);
+    assert.equal(lexSection.text.length, lexSection.total_chars);
+    assert.ok(lexSection.text.includes("see Sophocles Lexicon, under the word, 10)."));
+
+    // --section topical returns full untruncated Topical Lexicon only (from cache)
+    const topicalOnly = await defineStrongs("G3056", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      section: "topical",
+    });
+    assert.equal(topicalOnly.summary, undefined);
+    assert.equal(topicalOnly.lexicon, undefined);
+    assert.ok(topicalOnly.topical_lexicon);
+    assert.equal(topicalOnly.topical_lexicon.truncated, undefined);
+    assert.equal(
+      topicalOnly.topical_lexicon.text.length,
+      topicalOnly.topical_lexicon.total_chars,
+    );
+    assert.ok(topicalOnly.topical_lexicon.text.includes("faith becomes sight."));
+    assert.equal(topicalOnly.help, undefined);
+
+    // Individual sections: summary, strongs, helps, nas
+    const summaryOnly = await defineStrongs("G3056", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      section: "summary",
+    });
+    assert.equal(summaryOnly.summary?.original_word, "λόγος");
+    assert.equal(summaryOnly.strongs_concordance, undefined);
+    assert.equal(summaryOnly.lexicon, undefined);
+
+    const strongsOnly = await defineStrongs("G3056", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      section: "strongs",
+    });
+    assert.ok(strongsOnly.strongs_concordance?.includes("From lego"));
+    assert.equal(strongsOnly.summary, undefined);
+
+    const helpsOnly = await defineStrongs("G3056", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      section: "helps",
+    });
+    assert.ok(helpsOnly.helps_word_studies?.includes("3056 lógos"));
+    assert.equal(helpsOnly.summary, undefined);
+
+    const nasOnly = await defineStrongs("G3056", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      section: "nas",
+    });
+    assert.equal(nasOnly.nas_concordance?.translations.length, 38);
+    assert.equal(nasOnly.summary, undefined);
+
+    // Comma-separated sections via CLI (case-insensitive)
+    const ioMulti = createRecorder();
+    const multiCode = await runCli(
+      ["define", "G3056", "--section", "SUMMARY,lexicon", "--json"],
+      {
+        fetch: recorded.fetch,
+        stdout: ioMulti.stdout,
+        stderr: ioMulti.stderr,
+        env: testCache.env,
+      },
+    );
+    assert.equal(multiCode, 0);
+    assert.equal(ioMulti.getStderr(), "");
+    const multiOut = JSON.parse(ioMulti.getStdout()) as Record<string, unknown>;
+    assert.ok(multiOut.summary);
+    assert.ok(multiOut.lexicon);
+    assert.equal((multiOut.lexicon as { truncated?: boolean }).truncated, undefined);
+    assert.equal("strongs_concordance" in multiOut, false);
+    assert.equal("helps_word_studies" in multiOut, false);
+    assert.equal("nas_concordance" in multiOut, false);
+    assert.equal("topical_lexicon" in multiOut, false);
+    assert.equal("help" in multiOut, false);
+
+    // --section all returns everything untruncated with no truncation hints
+    const allEntry = await defineStrongs("G3056", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      section: "all",
+    });
+    assert.ok(allEntry.summary);
+    assert.ok(allEntry.strongs_concordance);
+    assert.ok(allEntry.helps_word_studies);
+    assert.ok(allEntry.nas_concordance);
+    assert.ok(allEntry.lexicon);
+    assert.equal(allEntry.lexicon.truncated, undefined);
+    assert.equal(allEntry.lexicon.text.length, allEntry.lexicon.total_chars);
+    assert.ok(allEntry.topical_lexicon);
+    assert.equal(allEntry.topical_lexicon.truncated, undefined);
+    assert.ok(allEntry.forms_and_transliterations);
+    assert.equal(allEntry.help, undefined);
+
+    // Only 1 upstream fetch across all section queries thanks to raw HTML caching
+    assert.equal(recorded.requests.length, 1);
+  });
+
+  it("rejects invalid --section values with INVALID_SECTION (exit code 2), listing valid section names before any HTTP call", async () => {
+    const recorded = createFixtureFetch({
+      "/greek/3056.htm": { body: greek3056Html },
+    });
+
+    for (const badSection of ["thayers", "bdb", "summary,bogus", "summary,", ""]) {
+      const io = createRecorder();
+      const args =
+        badSection === ""
+          ? ["define", "G3056", "--section="]
+          : ["define", "G3056", "--section", badSection];
+      const code = await runCli(args, {
+        fetch: recorded.fetch,
+        stdout: io.stdout,
+        stderr: io.stderr,
+        env: testCache.env,
+      });
+
+      assert.equal(code, 2, `Expected exit 2 for --section "${badSection}"`);
+      assert.equal(io.getStderr(), "");
+      const parsed = decode(io.getStdout()) as Record<string, unknown>;
+      assert.equal(typeof parsed.error, "string");
+      assert.equal(typeof parsed.help, "string");
+
+      if (badSection !== "") {
+        assert.equal(parsed.code, "INVALID_SECTION");
+        for (const valid of ["summary", "strongs", "helps", "nas", "lexicon", "topical", "all"]) {
+          assert.ok(
+            String(parsed.help).includes(valid),
+            `Expected help to list valid section "${valid}", got: ${String(parsed.help)}`,
+          );
+        }
+      }
+    }
+
+    // Core API also rejects empty string / empty array / unknown section synchronously before fetch
+    await assert.rejects(
+      () => defineStrongs("G3056", { fetch: recorded.fetch, env: testCache.env, section: "" }),
+      (err: unknown) =>
+        err instanceof BibleHubError &&
+        err.code === "INVALID_SECTION" &&
+        err.exitCode === 2,
+    );
+
+    assert.equal(recorded.requests.length, 0);
+  });
+
+  it("returns an explicit note when a requested section is absent on that Strong's entry (e.g. helps on Hebrew H7225)", async () => {
+    const recorded = createFixtureFetch({
+      "/hebrew/7225.htm": { body: hebrew7225Html },
+    });
+
+    const entry = await defineStrongs("H7225", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      section: "helps",
+    });
+
+    assert.equal(entry.strongs, "H7225");
+    assert.equal(entry.helps_word_studies, undefined);
+    assert.equal(typeof entry.note, "string");
+    assert.ok(entry.note?.includes("helps"));
+    assert.ok(entry.note?.includes("H7225"));
+    assert.ok(entry.note?.includes("lexicon"));
+  });
+});
+
+describe("biblehub define — homograph sub-entries (H1254a) (Ticket #7)", () => {
+  it("fetches /hebrew/1254a.htm, parses homograph summary and NAS counts faithfully, and attaches base_entry H1254 + AXI help hint", async () => {
+    const recorded = createFixtureFetch({
+      "/hebrew/1254a.htm": { body: hebrew1254aHtml },
+    });
+
+    const entry = await defineStrongs("H1254A", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
+
+    assert.deepEqual(recorded.requests, [
+      "https://biblehub.com/hebrew/1254a.htm",
+    ]);
+    assert.equal(entry.strongs, "H1254a");
+    assert.equal(entry.language, "hebrew");
+    assert.equal(entry.base_entry, "H1254");
+
+    assert.deepEqual(entry.summary, {
+      title: "bara: to shape, create",
+      transliteration: "bara",
+      definition: "to shape, create",
+    });
+
+    assert.deepEqual(entry.nas_concordance, {
+      word_origin: "a prim. root",
+      definition: "to shape, create",
+      translations: [
+        { rendering: "brings about", count: 1 },
+        { rendering: "clear", count: 2 },
+        { rendering: "create", count: 6 },
+        { rendering: "created", count: 32 },
+        { rendering: "creates", count: 1 },
+        { rendering: "creating", count: 3 },
+        { rendering: "Creator", count: 4 },
+        { rendering: "cut them down", count: 1 },
+        { rendering: "make", count: 2 },
+        { rendering: "produced", count: 1 },
+      ],
+    });
+
+    assert.equal(entry.strongs_concordance, undefined);
+    assert.equal(entry.helps_word_studies, undefined);
+    assert.equal(entry.lexicon, undefined);
+    assert.equal(entry.topical_lexicon, undefined);
+
+    assert.ok(Array.isArray(entry.help));
+    assert.equal(entry.help.length, 1);
+    assert.ok(entry.help[0]!.includes("biblehub define H1254"));
+    assert.ok(entry.help[0]!.includes("Brown-Driver-Briggs"));
+    assert.ok(entry.help[0]!.includes("Topical Lexicon"));
+  });
+
+  it("outputs identical TOON and --json for `biblehub define H1254a` and preserves base_entry + hint under --full and --section", async () => {
+    const recorded = createFixtureFetch({
+      "/hebrew/1254a.htm": { body: hebrew1254aHtml },
+    });
+
+    const ioToon = createRecorder();
+    const toonCode = await runCli(["define", "h1254a"], {
+      fetch: recorded.fetch,
+      stdout: ioToon.stdout,
+      stderr: ioToon.stderr,
+      env: testCache.env,
+    });
+    assert.equal(toonCode, 0);
+    assert.equal(ioToon.getStderr(), "");
+    const toonOut = decode(ioToon.getStdout()) as Record<string, unknown>;
+    assert.equal(toonOut.strongs, "H1254a");
+    assert.equal(toonOut.base_entry, "H1254");
+
+    const ioJson = createRecorder();
+    const jsonCode = await runCli(["define", "H1254a", "--json"], {
+      fetch: recorded.fetch,
+      stdout: ioJson.stdout,
+      stderr: ioJson.stderr,
+      env: testCache.env,
+    });
+    assert.equal(jsonCode, 0);
+    assert.equal(ioJson.getStderr(), "");
+    assert.deepEqual(JSON.parse(ioJson.getStdout()), toonOut);
+
+    // --full on H1254a keeps base_entry and pointer hint (no truncation hints)
+    const fullHomograph = await defineStrongs("H1254a", {
+      fetch: recorded.fetch,
+      env: testCache.env,
+      full: true,
+    });
+    assert.equal(fullHomograph.base_entry, "H1254");
+    assert.ok(
+      fullHomograph.help?.some((h) => h.includes("biblehub define H1254")),
+    );
+
+    // --section lexicon on H1254a reports explicit note + base_entry pointer hint
+    const ioMissingLex = createRecorder();
+    const missingLexCode = await runCli(
+      ["define", "H1254a", "--section", "lexicon", "--json"],
+      {
+        fetch: recorded.fetch,
+        stdout: ioMissingLex.stdout,
+        stderr: ioMissingLex.stderr,
+        env: testCache.env,
+      },
+    );
+    assert.equal(missingLexCode, 0);
+    const missingLexOut = JSON.parse(ioMissingLex.getStdout()) as Record<
+      string,
+      unknown
+    >;
+    assert.equal(missingLexOut.base_entry, "H1254");
+    assert.ok(String(missingLexOut.note).includes("lexicon"));
+    assert.ok(
+      (missingLexOut.help as string[]).some((h) =>
+        h.includes("biblehub define H1254"),
+      ),
+    );
+
+    // All served from single cached fetch
+    assert.equal(recorded.requests.length, 1);
   });
 });

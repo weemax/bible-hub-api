@@ -24,7 +24,12 @@ export {
   type FetchHtmlResult,
   type PageFetcher,
 } from "./http.js";
-export { defineStrongs } from "./lexicon.js";
+export {
+  DEFAULT_LEXICON_TRUNCATION_CHARS,
+  defineStrongs,
+  LEXICON_SECTIONS,
+  parseLexiconSections,
+} from "./lexicon.js";
 export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
 export { readPassage } from "./passage.js";
@@ -54,6 +59,7 @@ export type {
   FetchLike,
   LexicalSummary,
   LexiconEntry,
+  LexiconSectionName,
   NasExhaustiveConcordance,
   NasTranslationCount,
   Passage,

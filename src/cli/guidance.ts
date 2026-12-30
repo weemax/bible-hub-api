@@ -85,16 +85,30 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     name: "define",
     summary: "Look up a Lexicon Entry by Greek or Hebrew Strong's Number",
-    usage: "biblehub define <strongs> [--refresh] [--json]",
+    usage:
+      "biblehub define <strongs> [--section summary|strongs|helps|nas|lexicon|topical|all] [--full] [--refresh] [--json]",
     arguments: [
       {
         name: "strongs",
         required: true,
         description:
-          "Strong's Number prefixed with G (Greek) or H (Hebrew/Aramaic), e.g. G3056, H7225",
+          "Strong's Number prefixed with G (Greek) or H (Hebrew/Aramaic), e.g. G3056, H7225, H1254a",
       },
     ],
     flags: [
+      {
+        name: "--section",
+        takesValue: true,
+        valuePlaceholder: "<section>",
+        description:
+          "Return only the specified section(s) untruncated (summary, strongs, helps, nas, lexicon, topical, all; comma-separated allowed)",
+      },
+      {
+        name: "--full",
+        takesValue: false,
+        description:
+          "Return the complete untruncated Lexicon Entry without truncation hints",
+      },
       {
         name: "--refresh",
         takesValue: false,
@@ -109,8 +123,9 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     examples: [
       "biblehub define G3056",
-      "biblehub define H7225",
-      "biblehub define G3056 --json",
+      "biblehub define G3056 --section lexicon",
+      "biblehub define H1254a",
+      "biblehub define H7225 --full --json",
     ],
   },
 ];

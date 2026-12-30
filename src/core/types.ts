@@ -105,6 +105,15 @@ export interface TopicalLexiconSection {
   truncated?: boolean;
 }
 
+export type LexiconSectionName =
+  | "summary"
+  | "strongs"
+  | "helps"
+  | "nas"
+  | "lexicon"
+  | "topical"
+  | "all";
+
 export interface LexiconEntry {
   strongs: string;
   language: "greek" | "hebrew";
@@ -116,7 +125,11 @@ export interface LexiconEntry {
   lexicon?: ScholarlyLexiconSection;
   topical_lexicon?: TopicalLexiconSection;
   forms_and_transliterations?: string[];
+  note?: string;
   help?: string[];
 }
 
-export type DefineStrongsOptions = CoreOptions;
+export interface DefineStrongsOptions extends CoreOptions {
+  full?: boolean;
+  section?: LexiconSectionName | string | readonly string[];
+}
