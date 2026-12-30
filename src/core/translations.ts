@@ -128,6 +128,13 @@ function normalizeTranslationKey(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
+export function listTranslations(): TranslationInfo[] {
+  return TRANSLATIONS.map((translation) => ({
+    ...translation,
+    aliases: [...translation.aliases],
+  }));
+}
+
 export function findTranslationByUrlSlug(urlSlug: string): TranslationInfo | undefined {
   const key = normalizeTranslationKey(urlSlug);
   if (!key) return undefined;
@@ -158,7 +165,7 @@ export function resolveTranslation(
       "UNKNOWN_TRANSLATION",
       `Unknown translation "${raw}"`,
       {
-        help: 'Use a supported BibleHub translation slug such as bsb, niv, esv, nasb, nasb95, kjv, or nlt.',
+        help: 'Run `biblehub translations` to list supported slugs and aliases (e.g. bsb, niv, esv, nasb, nasb95, kjv, nlt).',
         details: { translation: raw },
       },
     );

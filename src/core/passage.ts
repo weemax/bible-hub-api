@@ -1,12 +1,19 @@
 import { BibleHubError } from "./errors.js";
 import { createPageFetcher } from "./http.js";
 import { parseChapterHtml } from "./parsers/chapter.js";
+import { parseParallelHtml } from "./parsers/parallel.js";
 import { parsePassageReference } from "./reference.js";
 import {
   isTranslationSupportedForTestament,
   resolveTranslation,
 } from "./translations.js";
-import type { Passage, PassageFootnote, ReadPassageOptions } from "./types.js";
+import type {
+  ParallelPassage,
+  Passage,
+  PassageFootnote,
+  ReadParallelPassageOptions,
+  ReadPassageOptions,
+} from "./types.js";
 
 function formatOmittedNote(omittedVerses: readonly number[], translationCode: string): string {
   if (omittedVerses.length === 1) {
@@ -147,5 +154,57 @@ export async function readPassage(
     ...(omittedVerses.length > 0
       ? { note: formatOmittedNote(omittedVerses, translation.code) }
       : {}),
+  };
+}
+
+export async function readParallelPassage(
+  referenceInput: string,
+  options: ReadParallelPassageOptions = {},
+): Promise<ParallelPassage> {
+  const ref = parsePassageReference(referenceInput);
+
+  if (ref.startVerse === undefined || ref.endVerse === undefined) {
+    throw new BibleHubError(
+      "INVALID_REFERENCE",
+      `Parallel comparison requires a single verse, not whole chapter "${ref.canonical}"`,
+      {
+        help: `Specify a single verse for --parallel, e.g. \`biblehub read "${ref.bookName} ${ref.chapter}:1" --parallel\`.`,
+        details: { passage: ref.canonical },
+      },
+    );
+  }
+
+  if (ref.startVerse !== ref.endVerse) {
+    throw new BibleHubError(
+      "INVALID_REFERENCE",
+      `Parallel comparison requires a single verse, not verse range "${ref.canonical}"`,
+      {
+        help: `Specify a single verse for --parallel, e.g. \`biblehub read "${ref.bookName} ${ref.chapter}:${ref.startVerse}" --parallel\`.`,
+        details: { passage: ref.canonical },
+      },
+    );
+  }
+
+  const fetcher = createPageFetcher(options);
+  const path = `/${ref.bookSlug}/${ref.chapter}-${ref.startVerse}.htm`;
+
+  const result = await fetcher.fetchHtml(path, { refresh: options.refresh });
+  if (result.status === 404 || result.html === null) {
+    throw new BibleHubError(
+      "PASSAGE_NOT_FOUND",
+      `Parallel renderings for "${ref.canonical}" were not found`,
+      {
+        help: `Verify the verse number in "${ref.canonical}" and retry.`,
+        details: { passage: ref.canonical, path },
+      },
+    );
+  }
+
+  const translations = parseParallelHtml(result.html, ref.canonical);
+
+  return {
+    passage: ref.canonical,
+    count: translations.length,
+    translations,
   };
 }

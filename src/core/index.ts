@@ -39,7 +39,8 @@ export {
   type ParsedConcordance,
 } from "./parsers/concordance.js";
 export { parseLexiconHtml } from "./parsers/lexicon.js";
-export { readPassage } from "./passage.js";
+export { parseParallelHtml } from "./parsers/parallel.js";
+export { readParallelPassage, readPassage } from "./passage.js";
 export {
   BOOKS,
   lookupBook,
@@ -55,6 +56,7 @@ export {
   DEFAULT_TRANSLATION_SLUG,
   findTranslationByUrlSlug,
   isTranslationSupportedForTestament,
+  listTranslations,
   resolveTranslation,
   TRANSLATIONS,
   type TranslationCoverage,
@@ -73,11 +75,14 @@ export type {
   ListOccurrencesOptions,
   NasExhaustiveConcordance,
   NasTranslationCount,
+  ParallelPassage,
+  ParallelRendering,
   Passage,
   PassageFootnote,
   PassageHeading,
   PassageReference,
   PassageVerse,
+  ReadParallelPassageOptions,
   ReadPassageOptions,
   ScholarlyLexiconSection,
   ScholarlyLexiconSource,
