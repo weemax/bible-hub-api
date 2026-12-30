@@ -1,0 +1,173 @@
+import { homedir } from "node:os";
+import { resolve } from "node:path";
+import { isBibleHubError } from "../core/errors.js";
+import { readPassage } from "../core/passage.js";
+import type { FetchLike } from "../core/types.js";
+import { VERSION } from "../version.js";
+import { parseCommandArgs } from "./args.js";
+import {
+  buildCommandHelp,
+  buildTopLevelHelp,
+  CLI_DESCRIPTION,
+  CLI_NAME,
+  COMMANDS,
+  DEFAULT_TRANSLATION,
+  findCommandSpec,
+  HOME_NEXT_STEPS,
+  TOP_LEVEL_FLAGS,
+} from "./guidance.js";
+import {
+  collapseHomePath,
+  type OutputWriter,
+  writeStructured,
+} from "./output.js";
+
+export interface CliDependencies {
+  fetch?: FetchLike;
+  stdout?: OutputWriter;
+  stderr?: OutputWriter;
+  binPath?: string;
+  homeDir?: string;
+  env?: NodeJS.ProcessEnv;
+  baseUrl?: string;
+}
+
+function writeError(
+  stdout: OutputWriter,
+  asJson: boolean,
+  error: string,
+  options: { code?: string; help?: string } = {},
+): void {
+  const payload: Record<string, unknown> = {
+    error,
+    ...(options.code ? { code: options.code } : {}),
+    ...(options.help ? { help: options.help } : {}),
+  };
+  writeStructured(stdout, payload, asJson);
+}
+
+export async function runCli(
+  argv: readonly string[],
+  deps: CliDependencies = {},
+): Promise<number> {
+  const stdout: OutputWriter =
+    deps.stdout ?? ((chunk: string) => process.stdout.write(chunk));
+  const stderr: OutputWriter =
+    deps.stderr ?? ((chunk: string) => process.stderr.write(chunk));
+  const homeDir = deps.homeDir ?? homedir();
+  const rawBinPath = deps.binPath ?? process.argv[1] ?? CLI_NAME;
+  const resolvedBinPath =
+    rawBinPath === CLI_NAME ? CLI_NAME : resolve(rawBinPath);
+
+  if (
+    argv.length === 1 &&
+    (argv[0] === "-v" || argv[0] === "-V" || argv[0] === "--version")
+  ) {
+    stdout(`${VERSION}\n`);
+    return 0;
+  }
+
+  const first = argv[0];
+
+  if (first === undefined || first.startsWith("-")) {
+    const parsed = parseCommandArgs(CLI_NAME, argv, TOP_LEVEL_FLAGS);
+    if (!parsed.ok) {
+      writeError(stdout, parsed.json, parsed.error, { help: parsed.help });
+      return 2;
+    }
+
+    if (parsed.helpRequested) {
+      writeStructured(stdout, buildTopLevelHelp(), parsed.json);
+      return 0;
+    }
+
+    if (parsed.flags["version"]) {
+      stdout(`${VERSION}\n`);
+      return 0;
+    }
+
+    const homeView = {
+      bin: collapseHomePath(resolvedBinPath, homeDir),
+      description: CLI_DESCRIPTION,
+      default_translation: DEFAULT_TRANSLATION,
+      help: [...HOME_NEXT_STEPS],
+    };
+    writeStructured(stdout, homeView, parsed.json);
+    return 0;
+  }
+
+  const spec = findCommandSpec(first);
+  if (!spec) {
+    const asJson = argv.includes("--json");
+    const commandNames = COMMANDS.map((cmd) => cmd.name).join(", ");
+    writeError(stdout, asJson, `unknown command \`${first}\``, {
+      help: `valid commands: ${commandNames} (run \`${CLI_NAME} --help\` for usage)`,
+    });
+    return 2;
+  }
+
+  const parsed = parseCommandArgs(spec.name, argv.slice(1), spec.flags);
+  if (!parsed.ok) {
+    writeError(stdout, parsed.json, parsed.error, { help: parsed.help });
+    return 2;
+  }
+
+  if (parsed.helpRequested) {
+    writeStructured(stdout, buildCommandHelp(spec), parsed.json);
+    return 0;
+  }
+
+  try {
+    if (spec.name === "read") {
+      if (parsed.positionals.length === 0) {
+        writeError(stdout, parsed.json, "missing required <passage> argument", {
+          help: `Usage: ${spec.usage}`,
+        });
+        return 2;
+      }
+
+      if (parsed.positionals.length > 1) {
+        writeError(
+          stdout,
+          parsed.json,
+          `unexpected extra arguments for \`read\`: ${parsed.positionals.slice(1).join(" ")}`,
+          {
+            help: `Wrap multi-word passages in quotes, e.g. \`biblehub read "${parsed.positionals.join(" ")}"\`.`,
+          },
+        );
+        return 2;
+      }
+
+      const passage = await readPassage(parsed.positionals[0]!, {
+        fetch: deps.fetch,
+        baseUrl: deps.baseUrl,
+      });
+      writeStructured(stdout, passage, parsed.json);
+      return 0;
+    }
+
+    writeError(stdout, parsed.json, `unknown command \`${spec.name}\``);
+    return 2;
+  } catch (err) {
+    if (isBibleHubError(err)) {
+      writeError(stdout, parsed.json, err.message, {
+        code: err.code,
+        help: err.help,
+      });
+      return err.exitCode;
+    }
+
+    const detail = err instanceof Error ? err.message : String(err);
+    stderr(`biblehub internal error: ${detail}\n`);
+    writeError(stdout, parsed.json, "An unexpected internal error occurred", {
+      help: "Retry the command; if the issue persists, report it with the command arguments.",
+    });
+    return 1;
+  }
+}
+
+export async function main(
+  argv: readonly string[] = process.argv.slice(2),
+): Promise<number> {
+  return runCli(argv);
+}
