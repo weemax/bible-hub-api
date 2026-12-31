@@ -25,7 +25,8 @@
     "build": "tsc -p tsconfig.build.json",
     "build:test": "tsc -p tsconfig.test.json",
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
-    "test": "npm run build && npm run build:test && node --test \"dist-test/test/**/*.test.js\""
+    "test": "npm run build && npm run build:test && node --test \"dist-test/test/**/*.test.js\"",
+    "test:live": "npm run build && npm run build:test && node --test dist-test/live/smoke.test.js"
   },
   "dependencies": {
     "@toon-format/toon": "^4.4.0",
