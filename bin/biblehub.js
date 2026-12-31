@@ -17,5 +17,10 @@ if (
   process.exit(0);
 }
 
-const { main } = await import("../dist/cli/index.js");
-process.exitCode = await main(args);
+if (args.length === 1 && args[0] === "mcp") {
+  const { startMcpServer } = await import("../dist/mcp/index.js");
+  await startMcpServer();
+} else {
+  const { main } = await import("../dist/cli/index.js");
+  process.exitCode = await main(args);
+}

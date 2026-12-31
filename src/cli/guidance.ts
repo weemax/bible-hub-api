@@ -329,6 +329,15 @@ export const COMMANDS: readonly CommandSpec[] = [
       "biblehub cache clear --path bsb/john",
     ],
   },
+  {
+    name: "mcp",
+    summary:
+      "Start the stdio MCP server exposing read_passage, analyze_verse, define_strongs, and list_occurrences",
+    usage: "biblehub mcp",
+    arguments: [],
+    flags: [],
+    examples: ["biblehub mcp", "biblehub mcp --help"],
+  },
 ];
 
 export const HOME_NEXT_STEPS: readonly string[] = [
@@ -339,6 +348,7 @@ export const HOME_NEXT_STEPS: readonly string[] = [
   "Run `biblehub occurrences G3056` to list biblical occurrences of a Strong's Number",
   "Run `biblehub translations` to list supported translations and aliases",
   "Run `biblehub cache status` to inspect the local HTML cache",
+  "Run `biblehub mcp` to start the stdio MCP server",
   "Run `biblehub read --help` for options and examples",
 ];
 

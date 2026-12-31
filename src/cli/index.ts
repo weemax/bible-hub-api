@@ -537,6 +537,36 @@ export async function runCli(
       return 0;
     }
 
+    if (spec.name === "mcp") {
+      if (parsed.positionals.length > 0) {
+        writeError(
+          stdout,
+          parsed.json,
+          `unexpected arguments for \`mcp\`: ${parsed.positionals.join(" ")}`,
+          {
+            help: `Usage: ${spec.usage}`,
+          },
+        );
+        return 2;
+      }
+
+      const { startMcpServer } = await import("../mcp/index.js");
+      await startMcpServer({
+        fetch: deps.fetch,
+        baseUrl: deps.baseUrl,
+        cacheDir: deps.cacheDir,
+        env,
+        homeDir: deps.homeDir,
+        maxConcurrency: deps.maxConcurrency,
+        maxRetries: deps.maxRetries,
+        retryBaseDelayMs: deps.retryBaseDelayMs,
+        retryMaxDelayMs: deps.retryMaxDelayMs,
+        sleep: deps.sleep,
+        stderr,
+      });
+      return 0;
+    }
+
     writeError(stdout, parsed.json, `unknown command \`${spec.name}\``);
     return 2;
   } catch (err) {
