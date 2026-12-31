@@ -23,10 +23,57 @@ export interface CommandSpec {
   subcommands?: readonly CommandSpec[];
 }
 
+export interface EnvVarSpec {
+  name: string;
+  defaultValue: string;
+  description: string;
+}
+
+export interface ExitCodeSpec {
+  code: number;
+  meaning: string;
+}
+
 export const CLI_NAME = "biblehub";
+export const PACKAGE_NAME = "bible-hub-api";
+export const PORTABLE_CLI_COMMAND = `npx -y ${PACKAGE_NAME}`;
 export const CLI_DESCRIPTION =
   "Fetch and study Scripture passages, original-language analysis, lexicons, and concordances from BibleHub.";
+export const SKILL_DESCRIPTION =
+  "Read Scripture Passages in 44 Translations, run Greek/Hebrew/Aramaic Verse Analysis with Interlinear Tokens, look up Strong's Number Lexicon Entries, and list Concordance Entry occurrences via the biblehub CLI. Use when studying Bible verses, comparing Translations, or analyzing original Greek, Hebrew, or Aramaic words.";
 export const DEFAULT_TRANSLATION = "BSB";
+
+export const ENV_VARS: readonly EnvVarSpec[] = [
+  {
+    name: "BIBLEHUB_TRANSLATION",
+    defaultValue: DEFAULT_TRANSLATION,
+    description:
+      "Default Translation slug or alias when --translation is omitted",
+  },
+  {
+    name: "BIBLEHUB_CACHE_DIR",
+    defaultValue: "XDG user cache directory",
+    description:
+      "Directory for the permanent gzipped raw-HTML cache (overrides XDG_CACHE_HOME)",
+  },
+];
+
+export const EXIT_CODES: readonly ExitCodeSpec[] = [
+  {
+    code: 0,
+    meaning: "Success (including idempotent no-ops and definitive empty states)",
+  },
+  {
+    code: 1,
+    meaning:
+      "Runtime error (Passage or Strong's Number not found, unsupported Translation, parse failure, or upstream HTTP error)",
+  },
+  {
+    code: 2,
+    meaning:
+      "Usage or validation error (unknown command or flag, missing argument, cross-chapter range, or invalid Passage or Strong's Number)",
+  },
+];
 
 export const TOP_LEVEL_FLAGS: readonly CommandFlagSpec[] = [
   {
