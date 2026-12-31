@@ -6,6 +6,7 @@ import type {
   PassageHeading,
   PassageVerse,
 } from "../types.js";
+import { hasAnyClass, hasClass, normalizeWhitespace } from "./dom-utils.js";
 
 export interface ParsedChapter {
   headings: PassageHeading[];
@@ -28,27 +29,6 @@ const INLINE_FOOTNOTE_CLASSES = new Set([
 ]);
 
 const BLOCK_TAGS = new Set(["p", "div", "br"]);
-
-function getClassList(el: Element): string[] {
-  const raw = el.attribs?.["class"];
-  if (!raw) return [];
-  return raw.trim().split(/\s+/);
-}
-
-function hasAnyClass(el: Element, set: ReadonlySet<string>): boolean {
-  for (const cls of getClassList(el)) {
-    if (set.has(cls)) return true;
-  }
-  return false;
-}
-
-function hasClass(el: Element, cls: string): boolean {
-  return getClassList(el).includes(cls);
-}
-
-function normalizeWhitespace(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
-}
 
 function extractHeadingText($: cheerio.CheerioAPI, el: Element): string {
   const clone = $(el).clone();

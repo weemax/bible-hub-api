@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
 import type { FetchLike } from "../src/core/types.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -20,21 +21,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("CLI validation errors (exit code 2, zero HTTP calls)", () => {
   it("rejects unknown flags on `read` before any HTTP call with inline valid flags", async () => {
@@ -155,7 +141,88 @@ describe("CLI validation errors (exit code 2, zero HTTP calls)", () => {
     const parsed = decode(io.getStdout()) as Record<string, unknown>;
     assert.equal(parsed.command, "biblehub read");
     assert.ok(Array.isArray(parsed.flags));
+    const flagStrings = (parsed.flags as Array<{ flag: string }>).map((f) => f.flag);
+    assert.ok(
+      flagStrings.some((f) => f.includes("--translation") && f.includes(", -t")),
+      `Expected read --help to document -t alias alongside --translation, got: ${flagStrings.join(", ")}`,
+    );
     assert.ok(Array.isArray(parsed.examples));
+  });
+
+  it("hoists leading --json before valid commands and rejects leading --json before unknown commands with exit code 2", async () => {
+    const recorded = createFixtureFetch({
+      "/bsb/john/1.htm": { body: john1BsbHtml },
+    });
+
+    const ioRead = createRecorder();
+    const codeRead = await runCli(["--json", "read", "John 1:1"], {
+      fetch: recorded.fetch,
+      stdout: ioRead.stdout,
+      stderr: ioRead.stderr,
+      env: testCache.env,
+    });
+    assert.equal(codeRead, 0);
+    assert.equal(ioRead.getStderr(), "");
+    const readParsed = JSON.parse(ioRead.getStdout()) as Record<string, unknown>;
+    assert.equal(readParsed.passage, "John 1:1");
+    assert.equal(readParsed.translation, "BSB");
+
+    const ioCache = createRecorder();
+    const codeCache = await runCli(["--json", "cache", "status"], {
+      fetch: recorded.fetch,
+      stdout: ioCache.stdout,
+      stderr: ioCache.stderr,
+      env: testCache.env,
+    });
+    assert.equal(codeCache, 0);
+    assert.equal(ioCache.getStderr(), "");
+    const cacheParsed = JSON.parse(ioCache.getStdout()) as Record<string, unknown>;
+    assert.equal(cacheParsed.page_count, 1);
+
+    const ioBogus = createRecorder();
+    const codeBogus = await runCli(["--json", "bogus"], {
+      fetch: recorded.fetch,
+      stdout: ioBogus.stdout,
+      stderr: ioBogus.stderr,
+      env: testCache.env,
+    });
+    assert.equal(codeBogus, 2);
+    assert.equal(ioBogus.getStderr(), "");
+    const bogusParsed = JSON.parse(ioBogus.getStdout()) as Record<string, unknown>;
+    assert.ok(String(bogusParsed.error).includes("bogus"));
+    assert.ok(String(bogusParsed.help).includes("valid commands"));
+  });
+
+  it("rejects trailing positional arguments on top-level flags and -- separator with exit code 2", async () => {
+    const recorded = createFixtureFetch({});
+
+    for (const args of [
+      ["--version", "extra"],
+      ["-v", "extra"],
+      ["--help", "extra"],
+      ["--", "bogus"],
+      ["--json", "--", "bogus"],
+      ["cache", "--help", "extra"],
+      ["cache", "--", "bogus"],
+    ]) {
+      const io = createRecorder();
+      const code = await runCli(args, {
+        fetch: recorded.fetch,
+        stdout: io.stdout,
+        stderr: io.stderr,
+        env: testCache.env,
+      });
+
+      assert.equal(code, 2, `Expected exit 2 for args: ${args.join(" ")}`);
+      assert.equal(io.getStderr(), "");
+      const out = args.includes("--json")
+        ? (JSON.parse(io.getStdout()) as Record<string, unknown>)
+        : (decode(io.getStdout()) as Record<string, unknown>);
+      assert.equal(typeof out.error, "string");
+      assert.equal(typeof out.help, "string");
+    }
+
+    assert.equal(recorded.requests.length, 0);
   });
 });
 

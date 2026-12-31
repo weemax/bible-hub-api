@@ -1,21 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
-
-function findRepoRoot(startDir: string): string {
-  let dir = startDir;
-  while (!existsSync(resolve(dir, "package.json"))) {
-    const parent = dirname(dir);
-    if (parent === dir) {
-      throw new Error(`Could not locate package.json from ${startDir}`);
-    }
-    dir = parent;
-  }
-  return dir;
-}
+import { findRepoRoot } from "./helpers/fixtures.js";
 
 const repoRoot = findRepoRoot(import.meta.dirname);
 const binPath = resolve(repoRoot, "bin", "biblehub.js");

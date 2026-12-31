@@ -1,41 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
-
-function findRepoRoot(startDir: string): string {
-  let dir = startDir;
-  while (!existsSync(resolve(dir, "package.json"))) {
-    const parent = dirname(dir);
-    if (parent === dir) {
-      throw new Error(`Could not locate package.json from ${startDir}`);
-    }
-    dir = parent;
-  }
-  return dir;
-}
+import { createRecorder } from "./helpers/cli.js";
+import { findRepoRoot } from "./helpers/fixtures.js";
 
 const repoRoot = findRepoRoot(import.meta.dirname);
 const binPath = resolve(repoRoot, "bin", "biblehub.js");
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("AXI CLI shell and home view", () => {
   it("outputs a compact TOON home view with ~-collapsed bin, description, default Translation, and next-step commands", async () => {

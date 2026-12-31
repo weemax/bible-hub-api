@@ -1,3 +1,5 @@
+import { TRANSLATIONS } from "../core/translations.js";
+
 export interface CommandArgumentSpec {
   name: string;
   required: boolean;
@@ -8,6 +10,7 @@ export interface CommandFlagSpec {
   name: string;
   aliases?: readonly string[];
   takesValue: boolean;
+  repeatable?: boolean;
   valuePlaceholder?: string;
   defaultValue?: string;
   description: string;
@@ -40,7 +43,7 @@ export const PORTABLE_CLI_COMMAND = `npx -y ${PACKAGE_NAME}`;
 export const CLI_DESCRIPTION =
   "Fetch and study Scripture passages, original-language analysis, lexicons, and concordances from BibleHub.";
 export const SKILL_DESCRIPTION =
-  "Read Scripture Passages in 44 Translations, run Greek/Hebrew/Aramaic Verse Analysis with Interlinear Tokens, look up Strong's Number Lexicon Entries, and list Concordance Entry occurrences via the biblehub CLI. Use when studying Bible verses, comparing Translations, or analyzing original Greek, Hebrew, or Aramaic words.";
+  `Read Scripture Passages in ${TRANSLATIONS.length} Translations, run Greek/Hebrew/Aramaic Verse Analysis with Interlinear Tokens, look up Strong's Number Lexicon Entries, and list Concordance Entry occurrences via the biblehub CLI. Use when studying Bible verses, comparing Translations, or analyzing original Greek, Hebrew, or Aramaic words.`;
 export const DEFAULT_TRANSLATION = "BSB";
 
 export const ENV_VARS: readonly EnvVarSpec[] = [
@@ -155,9 +158,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       {
         name: "--include",
         takesValue: true,
+        repeatable: true,
         valuePlaceholder: "<views>",
         description:
-          "Attach supplementary verse views: text (critical Greek/Hebrew editions), lexicon (NASB/KJV lexicon tables); comma-separated allowed",
+          "Attach supplementary Verse Analysis views: text (critical manuscript texts), lexicon (Translation-aligned lexicon tables); comma-separated or repeated flags allowed",
       },
       {
         name: "--word",
@@ -217,9 +221,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       {
         name: "--section",
         takesValue: true,
+        repeatable: true,
         valuePlaceholder: "<section>",
         description:
-          "Return only the specified section(s) untruncated (summary, strongs, helps, nas, lexicon, topical, all; comma-separated allowed)",
+          "Return only the specified section(s) untruncated (summary, strongs, helps, nas, lexicon, topical, all; comma-separated or repeated flags allowed)",
       },
       {
         name: "--full",
@@ -448,15 +453,21 @@ export function buildCommandHelp(
         }
       : { arguments: [] }),
     flags: [
-      ...spec.flags.map((flag) => ({
-        flag: flag.valuePlaceholder
-          ? `${flag.name} ${flag.valuePlaceholder}`
-          : flag.name,
-        ...(flag.defaultValue !== undefined
-          ? { default: flag.defaultValue }
-          : {}),
-        description: flag.description,
-      })),
+      ...spec.flags.map((flag) => {
+        const names =
+          flag.aliases && flag.aliases.length > 0
+            ? [flag.name, ...flag.aliases].join(", ")
+            : flag.name;
+        return {
+          flag: flag.valuePlaceholder
+            ? `${names} ${flag.valuePlaceholder}`
+            : names,
+          ...(flag.defaultValue !== undefined
+            ? { default: flag.defaultValue }
+            : {}),
+          description: flag.description,
+        };
+      }),
       {
         flag: "--help",
         description: "Show concise help for this command",

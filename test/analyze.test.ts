@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
-import { analyzePassage, parseInterlinearHtml } from "../src/index.js";
+import { analyzePassage } from "../src/index.js";
 import type { FetchLike } from "../src/core/types.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -26,21 +27,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("biblehub analyze — NT Greek interlinear (John 1:1)", () => {
   it("parses all 17 ordered Interlinear Tokens from /interlinear/john/1-1.htm", async () => {
@@ -570,7 +556,19 @@ describe("biblehub analyze — 10-verse default cap, full chapters, and --full o
     assert.equal(result.total_verses, 25);
     assert.equal(result.verses_returned, 10);
     assert.equal(result.truncated, true);
-    assert.ok(String(result.help).includes('biblehub analyze "Jude" --full'));
+    assert.ok(String(result.help).includes("full: true"));
+    assert.ok(!String(result.help).includes("biblehub "));
+
+    const io = createRecorder();
+    const code = await runCli(["analyze", "Jude", "--json"], {
+      fetch: recorded.fetch,
+      stdout: io.stdout,
+      stderr: io.stderr,
+      env: testCache.env,
+    });
+    assert.equal(code, 0);
+    const cliOut = JSON.parse(io.getStdout()) as Record<string, unknown>;
+    assert.ok(String(cliOut.help).includes('biblehub analyze "Jude" --full'));
   });
 });
 
@@ -768,15 +766,39 @@ describe("biblehub analyze — caching, --refresh, concurrency, and errors", () 
     assert.equal(recorded.requests.length, 0);
   });
 
-  it("extracts ASCII transliteration slugs in parseInterlinearHtml for downstream word matching", () => {
-    const heb = parseInterlinearHtml(genesis1_1Html, "Genesis 1:1");
-    assert.equal(heb.tokens[0]?.transliterationSlug, "bereshit");
-    assert.equal(heb.tokens[1]?.transliterationSlug, "bara");
-    assert.equal(heb.tokens[2]?.transliterationSlug, "elohim");
-    assert.equal(heb.tokens[6]?.transliterationSlug, "haaretz");
+  it("matches ASCII transliterations through public analyzePassage word filtering on Hebrew and Greek fixtures", async () => {
+    const recorded = createFixtureFetch({
+      "/interlinear/genesis/1-1.htm": { body: genesis1_1Html },
+      "/interlinear/john/1-1.htm": { body: john1_1Html },
+    });
 
-    const grk = parseInterlinearHtml(john1_1Html, "John 1:1");
-    assert.equal(grk.tokens[1]?.transliterationSlug, "arche");
-    assert.equal(grk.tokens[4]?.transliterationSlug, "logos");
+    const bereshit = await analyzePassage("Genesis 1:1", {
+      word: "bereshit",
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
+    assert.equal(bereshit.verses[0]?.tokens[0]?.strongs, "H7225");
+
+    const haaretz = await analyzePassage("Genesis 1:1", {
+      word: "haaretz",
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
+    assert.equal(haaretz.verses[0]?.tokens[0]?.strongs, "H776");
+
+    const arche = await analyzePassage("John 1:1", {
+      word: "arche",
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
+    assert.equal(arche.verses[0]?.tokens[0]?.strongs, "G746");
+
+    const logos = await analyzePassage("John 1:1", {
+      word: "logos",
+      fetch: recorded.fetch,
+      env: testCache.env,
+    });
+    assert.equal(logos.matched_tokens, 3);
+    assert.ok(logos.verses[0]?.tokens.every((t) => t.strongs === "G3056"));
   });
 });

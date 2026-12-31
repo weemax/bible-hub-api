@@ -14,24 +14,10 @@ import {
   resolveCacheDir,
 } from "../src/index.js";
 import type { FetchLike } from "../src/core/types.js";
+import { createRecorder } from "./helpers/cli.js";
 import { createFixtureFetch, loadFixtureHtml } from "./helpers/fixtures.js";
 
 const john1BsbHtml = loadFixtureHtml("bsb/john/1.htm");
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 const tempDirs: string[] = [];
 

@@ -1,7 +1,9 @@
 import { getChapterVerseCount } from "./chapter-verses.js";
+import { parseCsvEnum } from "./csv-enum.js";
 import { BibleHubError } from "./errors.js";
 import { createPageFetcher, DEFAULT_MAX_CONCURRENCY } from "./http.js";
 import { defineStrongs } from "./lexicon.js";
+import { extractCoreOptions } from "./options.js";
 import {
   type ParsedInterlinearToken,
   parseInterlinearHtml,
@@ -15,7 +17,6 @@ import type {
   AnalyzeIncludeView,
   AnalyzePassageOptions,
   AvailableWord,
-  CoreOptions,
   LexiconEntry,
   PassageAnalysis,
   PassageReference,
@@ -29,61 +30,18 @@ export const ANALYZE_INCLUDE_VIEWS: readonly AnalyzeIncludeView[] = [
   "lexicon",
 ] as const;
 
-const VALID_INCLUDE_SET = new Set<string>(ANALYZE_INCLUDE_VIEWS);
-
 export function parseAnalyzeIncludes(
   input: string | readonly string[],
 ): AnalyzeIncludeView[] {
-  const rawItems =
-    typeof input === "string"
-      ? input.split(",")
-      : input.flatMap((part) => part.split(","));
-
-  if (rawItems.length === 0) {
-    throw new BibleHubError(
-      "INVALID_INCLUDE",
-      "Include view list cannot be empty",
-      {
-        help: `Valid --include values: ${ANALYZE_INCLUDE_VIEWS.join(", ")} (comma-separated allowed, e.g. \`biblehub analyze "John 1:1" --include text,lexicon\`).`,
-        details: { input, valid_includes: [...ANALYZE_INCLUDE_VIEWS] },
-      },
-    );
-  }
-
-  const parsed: AnalyzeIncludeView[] = [];
-  const seen = new Set<AnalyzeIncludeView>();
-  const invalid: string[] = [];
-
-  for (const raw of rawItems) {
-    const normalized = raw.trim().toLowerCase();
-    if (!normalized || !VALID_INCLUDE_SET.has(normalized)) {
-      invalid.push(raw.trim() || "(empty)");
-      continue;
-    }
-    const view = normalized as AnalyzeIncludeView;
-    if (!seen.has(view)) {
-      seen.add(view);
-      parsed.push(view);
-    }
-  }
-
-  if (invalid.length > 0 || parsed.length === 0) {
-    const invalidDesc = invalid.map((s) => `"${s}"`).join(", ");
-    throw new BibleHubError(
-      "INVALID_INCLUDE",
-      `Invalid --include value${invalid.length > 1 ? "s" : ""}: ${invalidDesc}`,
-      {
-        help: `Valid --include values: ${ANALYZE_INCLUDE_VIEWS.join(", ")} (comma-separated allowed, e.g. \`biblehub analyze "John 1:1" --include text,lexicon\`).`,
-        details: {
-          input,
-          invalid,
-          valid_includes: [...ANALYZE_INCLUDE_VIEWS],
-        },
-      },
-    );
-  }
-
-  return parsed;
+  return parseCsvEnum({
+    input,
+    validValues: ANALYZE_INCLUDE_VIEWS,
+    errorCode: "INVALID_INCLUDE",
+    emptyMessage: "Include view list cannot be empty",
+    invalidLabel: "include view",
+    help: `Valid include views: ${ANALYZE_INCLUDE_VIEWS.join(", ")} (comma-separated or array allowed, e.g. "text,lexicon").`,
+    detailsValidKey: "valid_includes",
+  });
 }
 
 interface ResolvedAnalyzeTarget {
@@ -129,7 +87,7 @@ function resolveAnalyzeTarget(input: string): ResolvedAnalyzeTarget {
       "INVALID_REFERENCE",
       `Could not determine verse count for "${ref.canonical}"`,
       {
-        help: `Specify an explicit verse range, e.g. \`biblehub analyze "${ref.canonical}:1-10"\`.`,
+        help: `Specify an explicit verse range, e.g. "${ref.canonical}:1-10".`,
       },
     );
   }
@@ -207,33 +165,6 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-function extractCoreOptions(options: AnalyzePassageOptions): CoreOptions {
-  return {
-    ...(options.fetch !== undefined ? { fetch: options.fetch } : {}),
-    ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
-    ...(options.userAgent !== undefined
-      ? { userAgent: options.userAgent }
-      : {}),
-    ...(options.cacheDir !== undefined ? { cacheDir: options.cacheDir } : {}),
-    ...(options.env !== undefined ? { env: options.env } : {}),
-    ...(options.homeDir !== undefined ? { homeDir: options.homeDir } : {}),
-    ...(options.refresh !== undefined ? { refresh: options.refresh } : {}),
-    ...(options.maxConcurrency !== undefined
-      ? { maxConcurrency: options.maxConcurrency }
-      : {}),
-    ...(options.maxRetries !== undefined
-      ? { maxRetries: options.maxRetries }
-      : {}),
-    ...(options.retryBaseDelayMs !== undefined
-      ? { retryBaseDelayMs: options.retryBaseDelayMs }
-      : {}),
-    ...(options.retryMaxDelayMs !== undefined
-      ? { retryMaxDelayMs: options.retryMaxDelayMs }
-      : {}),
-    ...(options.sleep !== undefined ? { sleep: options.sleep } : {}),
-  };
-}
-
 export async function analyzePassage(
   referenceInput: string,
   options: AnalyzePassageOptions = {},
@@ -251,9 +182,10 @@ export async function analyzePassage(
     if (trimmed.length === 0) {
       throw new BibleHubError(
         "INVALID_ARGUMENT",
-        "--word must be a non-empty search term",
+        "word filter must be a non-empty search term",
         {
-          help: `Provide an English gloss, transliteration, or Greek/Hebrew word, e.g. \`biblehub analyze "${cliTarget}" --word "Word"\`.`,
+          help: 'Provide an English gloss, transliteration, or Greek/Hebrew word (e.g. "Word").',
+          details: { reason: "empty_word", target: cliTarget },
         },
       );
     }
@@ -263,9 +195,10 @@ export async function analyzePassage(
   if (options.define && wordFilter === undefined) {
     throw new BibleHubError(
       "INVALID_ARGUMENT",
-      '--define requires --word "<term>"',
+      "define requires a word filter",
       {
-        help: `Specify a word filter alongside --define, e.g. \`biblehub analyze "${cliTarget}" --word "<term>" --define\`, or run \`biblehub define <strongs>\` for a specific Strong's Number.`,
+        help: "Provide a word filter when define is enabled, or look up a specific Strong's Number directly.",
+        details: { reason: "define_requires_word", target: cliTarget },
       },
     );
   }
@@ -338,7 +271,7 @@ export async function analyzePassage(
           ) {
             throw new BibleHubError(
               "PASSAGE_NOT_FOUND",
-              `Text analysis page for "${verseRef}" was not found`,
+              `Critical manuscript texts for "${verseRef}" were not found`,
               {
                 help: `Verify the book, chapter, and verse in "${ref.canonical}" and retry.`,
                 details: {
@@ -360,7 +293,7 @@ export async function analyzePassage(
           ) {
             throw new BibleHubError(
               "PASSAGE_NOT_FOUND",
-              `Verse lexicon page for "${verseRef}" was not found`,
+              `Translation-aligned lexicon tables for "${verseRef}" were not found`,
               {
                 help: `Verify the book, chapter, and verse in "${ref.canonical}" and retry.`,
                 details: {
@@ -409,10 +342,6 @@ export async function analyzePassage(
   let availableWords: AvailableWord[] | undefined;
   let help: string | undefined;
 
-  const includeFlagSuffix =
-    includedViews.length > 0 ? ` --include ${includedViews.join(",")}` : "";
-  const defineFlagSuffix = options.define ? " --define" : "";
-
   if (wordFilter !== undefined && matchedTokenCount === 0) {
     availableWords = collectAvailableWords(
       parsedVerses.map((item) => item.allTokens),
@@ -421,12 +350,14 @@ export async function analyzePassage(
       ? `0 tokens matched "${wordFilter}" in the first ${verses.length} of ${totalVerses} verses of ${ref.canonical}.`
       : `0 tokens matched "${wordFilter}" in ${ref.canonical}.`;
     help = truncated
-      ? `Showing first ${verses.length} of ${totalVerses} verses. Retry with \`biblehub analyze "${cliTarget}"${includeFlagSuffix} --word "<term>"${defineFlagSuffix}\` using one of the available glosses or transliterations above, or run \`biblehub analyze "${cliTarget}"${includeFlagSuffix} --word "${wordFilter}"${defineFlagSuffix} --full\` to search all ${totalVerses} verses.`
-      : `Retry with \`biblehub analyze "${cliTarget}"${includeFlagSuffix} --word "<term>"${defineFlagSuffix}\` using one of the available glosses or transliterations above, or omit --word to view all tokens.`;
+      ? `Showing first ${verses.length} of ${totalVerses} verses. Retry with a word filter from the available glosses or transliterations above, or request full: true to search all ${totalVerses} verses.`
+      : `Retry with a word filter from the available glosses or transliterations above, or omit the word filter to view all Interlinear Tokens.`;
   } else if (truncated) {
-    const wordFlagSuffix =
-      wordFilter !== undefined ? ` --word "${wordFilter}"` : "";
-    help = `Showing first ${verses.length} of ${totalVerses} verses. Run \`biblehub analyze "${cliTarget}"${includeFlagSuffix}${wordFlagSuffix}${defineFlagSuffix} --full\` to analyze all ${totalVerses} verses.`;
+    const includeNote =
+      includedViews.length > 0
+        ? ` (preserving include: ${includedViews.join(",")})`
+        : "";
+    help = `Showing first ${verses.length} of ${totalVerses} verses for "${cliTarget}"${includeNote}. Request full: true to analyze all ${totalVerses} verses.`;
   }
 
   return {
@@ -447,5 +378,3 @@ export async function analyzePassage(
     ...(help !== undefined ? { help } : {}),
   };
 }
-
-export const analyzeVerse = analyzePassage;

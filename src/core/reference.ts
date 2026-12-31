@@ -162,7 +162,7 @@ function validateVerseRange(
       "INVALID_REFERENCE",
       `Verse number must be at least 1 in "${originalInput}"`,
       {
-        help: `Use a positive verse number, e.g. \`biblehub read "${book.name} ${chapter}:1"\`.`,
+        help: `Use a positive verse number, e.g. "${book.name} ${chapter}:1".`,
       },
     );
   }
@@ -172,7 +172,7 @@ function validateVerseRange(
       "INVALID_REFERENCE",
       `Verse range "${startVerse}-${endVerse}" is inverted in "${originalInput}"`,
       {
-        help: `Use an ascending verse range, e.g. \`biblehub read "${book.name} ${chapter}:${endVerse}-${startVerse}"\`.`,
+        help: `Use an ascending verse range, e.g. "${book.name} ${chapter}:${endVerse}-${startVerse}".`,
       },
     );
   }
@@ -204,27 +204,67 @@ export function parsePassageReference(input: string): PassageReference {
       "INVALID_REFERENCE",
       `Missing chapter number for ${bareBook.name} in "${input}"`,
       {
-        help: `Specify a chapter, e.g. \`biblehub read "${bareBook.name} 1"\`.`,
+        help: `Specify a chapter, e.g. "${bareBook.name} 1".`,
       },
     );
   }
 
-  // Cross-chapter verse range like "John 1:50-2:5" or "1 Cor 1:5-2:3"
+  // Explicit chapter:verse-chapter:verse range like "John 1:50-2:5" or same-chapter "John 1:1-1:5"
   const crossChapterMatch = trimmed.match(
     new RegExp(`^(${BOOK_PREFIX_PATTERN})\\s+(\\d+)(?::(\\d+))?\\s*-\\s*(\\d+):(\\d+)$`),
   );
   if (crossChapterMatch) {
     const rawBook = crossChapterMatch[1]!.trim();
     const book = requireBook(rawBook, input);
-    const startCh = crossChapterMatch[2]!;
-    const endCh = crossChapterMatch[4]!;
-    throw new BibleHubError(
-      "CROSS_CHAPTER_UNSUPPORTED",
-      `Cross-chapter passage range "${input}" is not supported`,
-      {
-        help: `Split the request by chapter, e.g. \`biblehub read "${book.name} ${startCh}"\` and \`biblehub read "${book.name} ${endCh}"\`.`,
-      },
-    );
+    const startCh = Number.parseInt(crossChapterMatch[2]!, 10);
+    const startV =
+      crossChapterMatch[3] !== undefined
+        ? Number.parseInt(crossChapterMatch[3], 10)
+        : undefined;
+    const endCh = Number.parseInt(crossChapterMatch[4]!, 10);
+    const endV = Number.parseInt(crossChapterMatch[5]!, 10);
+
+    if (startCh !== endCh) {
+      throw new BibleHubError(
+        "CROSS_CHAPTER_UNSUPPORTED",
+        `Cross-chapter passage range "${input}" is not supported`,
+        {
+          help: `Split the request by chapter, e.g. "${book.name} ${startCh}" and "${book.name} ${endCh}".`,
+          details: { book: book.name, start_chapter: startCh, end_chapter: endCh },
+        },
+      );
+    }
+
+    if (startV === undefined) {
+      throw new BibleHubError(
+        "INVALID_REFERENCE",
+        `Invalid passage reference "${input}"`,
+        {
+          help: `Use a single-chapter Passage such as "${book.name} ${startCh}:1-${endV}".`,
+        },
+      );
+    }
+
+    if (startCh < 1 || startCh > book.chapters) {
+      throw new BibleHubError(
+        "INVALID_REFERENCE",
+        `Chapter ${startCh} is out of range for ${book.name} (1-${book.chapters})`,
+        {
+          help: `Choose a chapter between 1 and ${book.chapters}, e.g. "${book.name} 1".`,
+        },
+      );
+    }
+
+    validateVerseRange(book, startCh, startV, endV, input);
+    return {
+      bookSlug: book.slug,
+      bookName: book.name,
+      testament: book.testament,
+      chapter: startCh,
+      startVerse: startV,
+      endVerse: endV,
+      canonical: formatCanonicalReference(book.name, startCh, startV, endV),
+    };
   }
 
   // Bare numeric range like "Genesis 1-2" (cross-chapter) OR "Philemon 12-16" / "Jude 1-5" (single-chapter verse range)
@@ -254,7 +294,8 @@ export function parsePassageReference(input: string): PassageReference {
       "CROSS_CHAPTER_UNSUPPORTED",
       `Cross-chapter passage range "${input}" is not supported`,
       {
-        help: `Split the request by chapter, e.g. \`biblehub read "${book.name} ${firstNum}"\` and \`biblehub read "${book.name} ${secondNum}"\`.`,
+        help: `Split the request by chapter, e.g. "${book.name} ${firstNum}" and "${book.name} ${secondNum}".`,
+        details: { book: book.name, start_chapter: firstNum, end_chapter: secondNum },
       },
     );
   }
@@ -301,7 +342,7 @@ export function parsePassageReference(input: string): PassageReference {
       "INVALID_REFERENCE",
       `Chapter ${chapter} is out of range for ${book.name} (1-${book.chapters})`,
       {
-        help: `Choose a chapter between 1 and ${book.chapters}, e.g. \`biblehub read "${book.name} 1"\`.`,
+        help: `Choose a chapter between 1 and ${book.chapters}, e.g. "${book.name} 1".`,
       },
     );
   }

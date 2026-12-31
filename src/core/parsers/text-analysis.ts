@@ -3,15 +3,12 @@ import type { Cheerio, CheerioAPI } from "cheerio";
 import type { AnyNode, Element } from "domhandler";
 import { BibleHubError } from "../errors.js";
 import type { CriticalTextEdition } from "../types.js";
+import { normalizeWhitespace } from "./dom-utils.js";
 
 const ORIGINAL_TEXT_SELECTOR = "span.greek, span.heb, span.hebrew, span.aramaic";
 const TEXTS_HEADING_RE = /^(?:Greek|Hebrew)\s+Texts$/i;
 const GREEK_NT_PREFIX_RE = /^.*?\bGreek\s+NT:\s*/i;
 const VERSE_REF_PREFIX_RE = /^(?:[1-3]\s+)?[A-Za-z][A-Za-z\s]*\s+\d+:\d+\s+/;
-
-function normalizeWhitespace(raw: string): string {
-  return raw.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
-}
 
 function cleanEditionName(raw: string): string {
   let name = normalizeWhitespace(raw);
@@ -150,7 +147,7 @@ function collectFromChildElements(
 
 export function parseTextAnalysisHtml(
   html: string,
-  contextLabel = "text analysis verse",
+  contextLabel = "critical manuscript texts",
 ): CriticalTextEdition[] {
   const $ = cheerio.load(html);
   const container = $("#leftbox .padleft").first();
@@ -158,9 +155,9 @@ export function parseTextAnalysisHtml(
   if (container.length === 0) {
     throw new BibleHubError(
       "PARSE_ERROR",
-      `Could not locate text analysis container while parsing ${contextLabel}`,
+      `Could not locate critical manuscript texts container while parsing ${contextLabel}`,
       {
-        help: "BibleHub returned unexpected HTML without a text analysis container.",
+        help: "BibleHub returned unexpected HTML without a critical manuscript texts container.",
       },
     );
   }
@@ -175,7 +172,7 @@ export function parseTextAnalysisHtml(
       "PARSE_ERROR",
       `Could not locate Greek Texts or Hebrew Texts section while parsing ${contextLabel}`,
       {
-        help: "The fetched BibleHub text analysis page did not contain critical original-language editions.",
+        help: "The fetched BibleHub HTML did not contain critical manuscript texts.",
       },
     );
   }
@@ -204,9 +201,9 @@ export function parseTextAnalysisHtml(
   if (editions.length === 0) {
     throw new BibleHubError(
       "PARSE_ERROR",
-      `Parsed zero critical original-language editions for ${contextLabel}`,
+      `Parsed zero critical manuscript texts for ${contextLabel}`,
       {
-        help: "The fetched BibleHub text analysis page did not contain readable original-language editions.",
+        help: "The fetched BibleHub HTML did not contain readable critical manuscript texts.",
       },
     );
   }

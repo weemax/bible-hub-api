@@ -1,3 +1,4 @@
+import { parseCsvEnum } from "./csv-enum.js";
 import { BibleHubError } from "./errors.js";
 import { createPageFetcher } from "./http.js";
 import { parseLexiconHtml } from "./parsers/lexicon.js";
@@ -20,54 +21,18 @@ export const LEXICON_SECTIONS: readonly LexiconSectionName[] = [
   "all",
 ] as const;
 
-const VALID_SECTION_SET = new Set<string>(LEXICON_SECTIONS);
-
 export function parseLexiconSections(
   input: string | readonly string[],
 ): LexiconSectionName[] {
-  const rawItems = typeof input === "string" ? input.split(",") : input.flatMap((part) => part.split(","));
-
-  if (rawItems.length === 0) {
-    throw new BibleHubError(
-      "INVALID_SECTION",
-      "Lexicon section list cannot be empty",
-      {
-        help: `Valid sections: ${LEXICON_SECTIONS.join(", ")} (comma-separated allowed, e.g. \`biblehub define G3056 --section lexicon\`).`,
-        details: { input, valid_sections: [...LEXICON_SECTIONS] },
-      },
-    );
-  }
-
-  const parsed: LexiconSectionName[] = [];
-  const seen = new Set<LexiconSectionName>();
-  const invalid: string[] = [];
-
-  for (const raw of rawItems) {
-    const normalized = raw.trim().toLowerCase();
-    if (!normalized || !VALID_SECTION_SET.has(normalized)) {
-      invalid.push(raw.trim() || "(empty)");
-      continue;
-    }
-    const section = normalized as LexiconSectionName;
-    if (!seen.has(section)) {
-      seen.add(section);
-      parsed.push(section);
-    }
-  }
-
-  if (invalid.length > 0 || parsed.length === 0) {
-    const invalidDesc = invalid.map((s) => `"${s}"`).join(", ");
-    throw new BibleHubError(
-      "INVALID_SECTION",
-      `Invalid lexicon section${invalid.length > 1 ? "s" : ""}: ${invalidDesc}`,
-      {
-        help: `Valid sections: ${LEXICON_SECTIONS.join(", ")} (comma-separated allowed, e.g. \`biblehub define G3056 --section lexicon\`).`,
-        details: { input, invalid, valid_sections: [...LEXICON_SECTIONS] },
-      },
-    );
-  }
-
-  return parsed;
+  return parseCsvEnum({
+    input,
+    validValues: LEXICON_SECTIONS,
+    errorCode: "INVALID_SECTION",
+    emptyMessage: "Lexicon section list cannot be empty",
+    invalidLabel: "lexicon section",
+    help: `Valid sections: ${LEXICON_SECTIONS.join(", ")} (comma-separated or array allowed, e.g. "lexicon").`,
+    detailsValidKey: "valid_sections",
+  });
 }
 
 function getAvailableSections(entry: LexiconEntry): LexiconSectionName[] {
@@ -206,7 +171,7 @@ function applyDefaultTruncation(entry: LexiconEntry): LexiconEntry {
       };
       anyTruncated = true;
       helpHints.push(
-        `Run \`biblehub define ${entry.strongs} --section lexicon\` for full ${entry.lexicon.source} (${entry.lexicon.total_chars} chars)`,
+        `Request section "lexicon" for ${entry.strongs} for full ${entry.lexicon.source} (${entry.lexicon.total_chars} chars).`,
       );
     }
   }
@@ -224,14 +189,14 @@ function applyDefaultTruncation(entry: LexiconEntry): LexiconEntry {
       };
       anyTruncated = true;
       helpHints.push(
-        `Run \`biblehub define ${entry.strongs} --section topical\` for full Topical Lexicon (${entry.topical_lexicon.total_chars} chars)`,
+        `Request section "topical" for ${entry.strongs} for full Topical Lexicon (${entry.topical_lexicon.total_chars} chars).`,
       );
     }
   }
 
   if (anyTruncated) {
     helpHints.push(
-      `Run \`biblehub define ${entry.strongs} --full\` for the complete untruncated Lexicon Entry`,
+      `Request ${entry.strongs} with full: true for the complete untruncated Lexicon Entry.`,
     );
   }
 
@@ -251,7 +216,7 @@ function attachHomographHint(entry: LexiconEntry): void {
     entry.language === "greek"
       ? "Thayer's Greek Lexicon"
       : "Brown-Driver-Briggs";
-  const hint = `Run \`biblehub define ${entry.base_entry}\` for full ${scholarlyName} and Topical Lexicon content`;
+  const hint = `Query base Strong's Number ${entry.base_entry} for full ${scholarlyName} and Topical Lexicon content.`;
   entry.help = entry.help ? [...entry.help, hint] : [hint];
 }
 
@@ -276,7 +241,7 @@ export async function defineStrongs(
       "STRONGS_NOT_FOUND",
       `Strong's Number ${strongs.canonical} was not found on BibleHub`,
       {
-        help: `Verify the Strong's Number (Greek G1–G5624, Hebrew/Aramaic H1–H8674) and retry, e.g. \`biblehub define G3056\` or \`biblehub define H7225\`.`,
+        help: 'Verify the Strong\'s Number (Greek G1–G5624, Hebrew/Aramaic H1–H8674) and retry, e.g. "G3056" or "H7225".',
         details: { strongs: strongs.canonical, path: strongs.urlPath },
       },
     );

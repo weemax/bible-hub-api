@@ -4,6 +4,7 @@ import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
 import { analyzePassage } from "../src/index.js";
 import type { FetchLike } from "../src/core/types.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -28,21 +29,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("biblehub analyze --include — validation and CLI help", () => {
   it("fails loudly with INVALID_INCLUDE (exit 2) before any HTTP call on invalid --include values and lists valid options", async () => {
@@ -575,6 +561,33 @@ describe("biblehub analyze --include text,lexicon — combined usage, TOON/JSON 
     assert.equal(parsedJson.verses[0]?.lexicon.kjv.length, 17);
   });
 
+  it("merges repeated --include flags (`--include text --include lexicon`) instead of dropping earlier values", async () => {
+    const recorded = createFixtureFetch({
+      "/interlinear/john/1-1.htm": { body: interlinearJohn1_1Html },
+      "/text/john/1-1.htm": { body: textJohn1_1Html },
+      "/lexicon/john/1-1.htm": { body: lexiconJohn1_1Html },
+    });
+
+    const io = createRecorder();
+    const code = await runCli(
+      ["analyze", "John 1:1", "--include", "text", "--include", "lexicon", "--json"],
+      {
+        fetch: recorded.fetch,
+        stdout: io.stdout,
+        stderr: io.stderr,
+        env: testCache.env,
+      },
+    );
+
+    assert.equal(code, 0);
+    assert.equal(io.getStderr(), "");
+    const out = JSON.parse(io.getStdout()) as {
+      verses: Array<{ text?: unknown[]; lexicon?: { nasb: unknown[]; kjv: unknown[] } }>;
+    };
+    assert.ok(Array.isArray(out.verses[0]?.text) && out.verses[0].text.length > 0);
+    assert.ok(Array.isArray(out.verses[0]?.lexicon?.nasb) && out.verses[0].lexicon.nasb.length > 0);
+  });
+
   it("attaches both text (/texts/) and lexicon (/lexicon/) for OT Hebrew Genesis 1:1", async () => {
     const recorded = createFixtureFetch({
       "/interlinear/genesis/1-1.htm": { body: interlinearGenesis1_1Html },
@@ -720,10 +733,28 @@ describe("biblehub analyze --include text,lexicon — combined usage, TOON/JSON 
       `Expected peak concurrency <= 2, got ${peakInFlight}`,
     );
     assert.ok(
-      result.help?.includes(
+      result.help?.includes("text,lexicon") && result.help?.includes("full: true"),
+      `Expected transport-neutral truncation help hint to carry forward include, got: ${result.help}`,
+    );
+    assert.ok(!result.help?.includes("biblehub "));
+
+    const io = createRecorder();
+    const code = await runCli(
+      ["analyze", "John 1:1-12", "--include", "text,lexicon", "--json"],
+      {
+        fetch: delayedFetch,
+        stdout: io.stdout,
+        stderr: io.stderr,
+        env: testCache.env,
+      },
+    );
+    assert.equal(code, 0);
+    const cliOut = JSON.parse(io.getStdout()) as Record<string, unknown>;
+    assert.ok(
+      String(cliOut.help).includes(
         'biblehub analyze "John 1:1-12" --include text,lexicon --full',
       ),
-      `Expected truncation help hint to carry forward --include, got: ${result.help}`,
+      `Expected CLI truncation help hint to carry forward --include, got: ${String(cliOut.help)}`,
     );
   });
 });

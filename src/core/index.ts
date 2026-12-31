@@ -1,25 +1,20 @@
 export {
   ANALYZE_INCLUDE_VIEWS,
   analyzePassage,
-  analyzeVerse,
   DEFAULT_MAX_ANALYZE_VERSES,
   parseAnalyzeIncludes,
 } from "./analyze.js";
-export {
-  CHAPTER_VERSE_COUNTS,
-  getChapterVerseCount,
-} from "./chapter-verses.js";
 export {
   CACHE_HTML_DIRNAME,
   clearCache,
   createHtmlCache,
   getCacheStatus,
-  normalizeCacheKey,
   resolveCacheDir,
   type CacheDirOptions,
   type ClearCacheOptions,
   type HtmlCache,
 } from "./cache.js";
+export { getChapterVerseCount } from "./chapter-verses.js";
 export {
   DEFAULT_OCCURRENCES_LIMIT,
   DEFAULT_OCCURRENCES_OFFSET,
@@ -49,21 +44,7 @@ export {
   LEXICON_SECTIONS,
   parseLexiconSections,
 } from "./lexicon.js";
-export { parseChapterHtml, type ParsedChapter } from "./parsers/chapter.js";
-export {
-  parseConcordanceHtml,
-  type ParsedConcordance,
-} from "./parsers/concordance.js";
-export {
-  parseInterlinearHtml,
-  toPublicInterlinearToken,
-  type ParsedInterlinearToken,
-  type ParsedInterlinearVerse,
-} from "./parsers/interlinear.js";
-export { parseLexiconHtml } from "./parsers/lexicon.js";
-export { parseParallelHtml } from "./parsers/parallel.js";
-export { parseTextAnalysisHtml } from "./parsers/text-analysis.js";
-export { parseVerseLexiconHtml } from "./parsers/verse-lexicon.js";
+export { extractCoreOptions } from "./options.js";
 export { readParallelPassage, readPassage } from "./passage.js";
 export {
   BOOKS,
@@ -86,11 +67,8 @@ export {
   type TranslationCoverage,
   type TranslationInfo,
 } from "./translations.js";
-export {
-  filterInterlinearTokens,
-  matchesInterlinearToken,
-} from "./word-match.js";
 export type {
+  AlignedLexiconTable,
   AnalyzeIncludeView,
   AnalyzePassageOptions,
   AvailableWord,
@@ -128,5 +106,4 @@ export type {
   Testament,
   TopicalLexiconSection,
   VerseAnalysis,
-  VerseLexicon,
 } from "./types.js";

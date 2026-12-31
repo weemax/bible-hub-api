@@ -11,25 +11,11 @@ import type {
   ScholarlyLexiconSource,
   TopicalLexiconSection,
 } from "../types.js";
+import { hasAnyClass, normalizeWhitespace } from "./dom-utils.js";
 
 interface RawSection {
   heading: string;
   html: string;
-}
-
-function getClassList(el: Element): string[] {
-  const raw = el.attribs?.["class"];
-  if (!raw) return [];
-  return raw.trim().split(/\s+/);
-}
-
-function hasAnyClass(el: Element, classes: readonly string[]): boolean {
-  const list = getClassList(el);
-  return classes.some((cls) => list.includes(cls));
-}
-
-function normalizeInlineWhitespace(text: string): string {
-  return text.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function extractRichText(fragmentHtml: string): string {
@@ -75,7 +61,7 @@ function assignSummaryField(
   label: string,
   value: string,
 ): void {
-  const cleaned = normalizeInlineWhitespace(value);
+  const cleaned = normalizeWhitespace(value);
   if (!cleaned) return;
 
   switch (label) {
@@ -118,7 +104,7 @@ function parseSummarySection(fragmentHtml: string): LexicalSummary | undefined {
 
   const summary: LexicalSummary = {};
 
-  const titleText = normalizeInlineWhitespace(root.find("span.toptitle2").first().text());
+  const titleText = normalizeWhitespace(root.find("span.toptitle2").first().text());
   if (titleText) {
     summary.title = titleText;
   }
@@ -137,7 +123,7 @@ function parseSummarySection(fragmentHtml: string): LexicalSummary | undefined {
       currentLabel = null;
       currentBuffer = "";
     } else {
-      const trimmed = normalizeInlineWhitespace(currentBuffer);
+      const trimmed = normalizeWhitespace(currentBuffer);
       if (trimmed) {
         extraDefinitionLines.push(trimmed);
       }
@@ -170,7 +156,7 @@ function parseSummarySection(fragmentHtml: string): LexicalSummary | undefined {
 
     if (tag === "span" && hasAnyClass(el, ["tophdg"])) {
       flushCurrent();
-      currentLabel = normalizeInlineWhitespace($(el).text())
+      currentLabel = normalizeWhitespace($(el).text())
         .replace(/:+$/, "")
         .toLowerCase();
       continue;
@@ -192,7 +178,7 @@ function parseSummarySection(fragmentHtml: string): LexicalSummary | undefined {
 }
 
 function parseNasTranslationCounts(raw: string): NasTranslationCount[] {
-  const cleaned = normalizeInlineWhitespace(raw).replace(/\.\s*$/, "");
+  const cleaned = normalizeWhitespace(raw).replace(/\.\s*$/, "");
   if (!cleaned) {
     return [];
   }
@@ -228,7 +214,7 @@ function parseNasSection(
 
   const flush = () => {
     if (currentHeading !== null) {
-      const value = normalizeInlineWhitespace(currentBuffer);
+      const value = normalizeWhitespace(currentBuffer);
       if (value) {
         buckets.set(currentHeading, value);
       }
@@ -251,7 +237,7 @@ function parseNasSection(
 
     if (tag === "span" && hasAnyClass(el, ["hdg"])) {
       flush();
-      currentHeading = normalizeInlineWhitespace($(el).text()).toLowerCase();
+      currentHeading = normalizeWhitespace($(el).text()).toLowerCase();
       continue;
     }
 
@@ -287,7 +273,7 @@ function parseFormsSection(fragmentHtml: string): string[] | undefined {
   const $ = cheerio.load(`<div id="biblehub-forms-root">${fragmentHtml}</div>`);
   const root = $("#biblehub-forms-root");
   root.find("iframe, script, style").remove();
-  const text = normalizeInlineWhitespace(root.text());
+  const text = normalizeWhitespace(root.text());
   if (!text) {
     return undefined;
   }
@@ -309,7 +295,7 @@ function collectRawSections($: cheerio.CheerioAPI): RawSection[] {
       node.type === "tag" &&
       hasAnyClass(node as Element, ["vheading", "vheading2"])
     ) {
-      const heading = normalizeInlineWhitespace($(node).text());
+      const heading = normalizeWhitespace($(node).text());
       current = { heading, html: "" };
       sections.push(current);
       continue;

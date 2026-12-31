@@ -100,7 +100,7 @@ export interface KjvLexiconEntry {
   definition: string;
 }
 
-export interface VerseLexicon {
+export interface AlignedLexiconTable {
   nasb: NasbLexiconRow[];
   kjv: KjvLexiconEntry[];
 }
@@ -111,7 +111,7 @@ export interface VerseAnalysis {
   language: InterlinearLanguage;
   tokens: InterlinearToken[];
   text?: CriticalTextEdition[];
-  lexicon?: VerseLexicon;
+  lexicon?: AlignedLexiconTable;
 }
 
 export interface AvailableWord {

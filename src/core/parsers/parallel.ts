@@ -3,22 +3,9 @@ import type { Element } from "domhandler";
 import { BibleHubError } from "../errors.js";
 import { findTranslationByUrlSlug } from "../translations.js";
 import type { ParallelRendering } from "../types.js";
+import { hasClass, normalizeWhitespace } from "./dom-utils.js";
 
 const IGNORED_NAV_SLUGS = new Set(["parallel", "multi"]);
-
-function getClassList(el: Element): string[] {
-  const raw = el.attribs?.["class"];
-  if (!raw) return [];
-  return raw.trim().split(/\s+/);
-}
-
-function hasClass(el: Element, cls: string): boolean {
-  return getClassList(el).includes(cls);
-}
-
-function normalizeWhitespace(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
-}
 
 function extractUrlSlug(href: string): string | null {
   const trimmed = href.trim();

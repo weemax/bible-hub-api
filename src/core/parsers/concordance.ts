@@ -3,16 +3,13 @@ import type { AnyNode } from "domhandler";
 import { BibleHubError } from "../errors.js";
 import { lookupBook } from "../reference.js";
 import type { ConcordanceOccurrence } from "../types.js";
+import { normalizeWhitespace } from "./dom-utils.js";
 
 export interface ParsedConcordance {
   totalOccurrences: number;
   word?: string;
   transliteration?: string;
   occurrences: ConcordanceOccurrence[];
-}
-
-function normalizeWhitespace(text: string): string {
-  return text.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function parseHeaderMetadata(
@@ -174,7 +171,7 @@ export function parseConcordanceHtml(
       "PARSE_ERROR",
       `Could not parse any concordance occurrences for ${contextLabel}`,
       {
-        help: "The BibleHub concordance page returned no parseable occurrence rows; retry with --refresh or verify the Strong's Number.",
+        help: "The BibleHub Concordance Entry page returned no parseable occurrence rows; retry with refresh enabled or verify the Strong's Number.",
       },
     );
   }

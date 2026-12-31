@@ -7,6 +7,7 @@ import {
   listTranslations,
   readParallelPassage,
 } from "../src/index.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -25,21 +26,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("readParallelPassage — real parallel verse HTML fixtures", () => {
   it("fetches /john/1-1.htm, parses all 43 unique NT renderings cleanly, deduplicates blb/wey, skips nav/vheading2, and handles <bld>", async () => {

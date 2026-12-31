@@ -1,6 +1,6 @@
 ---
 name: biblehub
-description: "Read Scripture Passages in 44 Translations, run Greek/Hebrew/Aramaic Verse Analysis with Interlinear Tokens, look up Strong's Number Lexicon Entries, and list Concordance Entry occurrences via the biblehub CLI. Use when studying Bible verses, comparing Translations, or analyzing original Greek, Hebrew, or Aramaic words."
+description: "Read Scripture Passages in 46 Translations, run Greek/Hebrew/Aramaic Verse Analysis with Interlinear Tokens, look up Strong's Number Lexicon Entries, and list Concordance Entry occurrences via the biblehub CLI. Use when studying Bible verses, comparing Translations, or analyzing original Greek, Hebrew, or Aramaic words."
 ---
 
 <!-- Generated from src/cli/guidance.ts. Do not edit manually; run `npm run skill:generate`. -->
@@ -66,7 +66,7 @@ Arguments:
 - `<passage>` (required): Scripture Passage within a single chapter (e.g. "John 1:1", "Genesis 1:1", "Daniel 2:4", "Jude 1", "John 1:1-3")
 
 Flags:
-- `--include <views>`: Attach supplementary verse views: text (critical Greek/Hebrew editions), lexicon (NASB/KJV lexicon tables); comma-separated allowed
+- `--include <views>`: Attach supplementary Verse Analysis views: text (critical manuscript texts), lexicon (Translation-aligned lexicon tables); comma-separated or repeated flags allowed
 - `--word "<term>"`: Filter interlinear tokens by English gloss, transliteration, or Greek/Hebrew script (case- and diacritic-insensitive)
 - `--define`: Fetch and attach deduplicated Lexicon Entries for tokens matched by --word (requires --word; respects default lexicon truncation)
 - `--full`: Disable the default 10-verse cap when analyzing longer ranges or full chapters
@@ -95,7 +95,7 @@ Arguments:
 - `<strongs>` (required): Strong's Number prefixed with G (Greek) or H (Hebrew/Aramaic), e.g. G3056, H7225, H1254a
 
 Flags:
-- `--section <section>`: Return only the specified section(s) untruncated (summary, strongs, helps, nas, lexicon, topical, all; comma-separated allowed)
+- `--section <section>`: Return only the specified section(s) untruncated (summary, strongs, helps, nas, lexicon, topical, all; comma-separated or repeated flags allowed)
 - `--full`: Return the complete untruncated Lexicon Entry without truncation hints
 - `--refresh`: Bypass the local cache, fetch fresh HTML from BibleHub, and update the cache
 - `--json`: Output structured JSON instead of TOON

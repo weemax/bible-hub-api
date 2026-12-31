@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
-import { isBibleHubError, parseChapterHtml, readPassage } from "../src/index.js";
+import { isBibleHubError, readPassage } from "../src/index.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -28,21 +29,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("multi-translation chapter HTML parsing (real fixtures)", () => {
   it("parses NIV John 1 (p.sectionhead, span.nivfootnote, span.mainfootnotes)", async () => {
@@ -396,18 +382,22 @@ describe("NT-only / OT-only translations and empty HTTP 200 fallback pages", () 
   });
 
   it("rejects the real Weymouth Genesis 1 empty-200 fallback fixture with PARSE_ERROR (non-empty verse invariant)", async () => {
-    // Directly through parseChapterHtml
-    assert.throws(
-      () => parseChapterHtml(weyGenesis1Html, "Genesis 1 (WEY)"),
-      (err: unknown) => isBibleHubError(err) && err.code === "PARSE_ERROR" && err.exitCode === 1,
-    );
-
-    // Through the public fetch seam if an upstream HTTP 200 page serves an empty fallback like wey/genesis/1.htm
+    // Through the public core and CLI fetch seam if an upstream HTTP 200 page serves an empty fallback like wey/genesis/1.htm
     const recorded = createFixtureFetch({
       "/bsb/genesis/1.htm": { body: weyGenesis1Html },
     });
-    const io = createRecorder();
 
+    await assert.rejects(
+      () =>
+        readPassage("Genesis 1", {
+          fetch: recorded.fetch,
+          env: testCache.env,
+        }),
+      (err: unknown) =>
+        isBibleHubError(err) && err.code === "PARSE_ERROR" && err.exitCode === 1,
+    );
+
+    const io = createRecorder();
     const code = await runCli(["read", "Genesis 1"], {
       fetch: recorded.fetch,
       stdout: io.stdout,
