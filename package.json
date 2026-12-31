@@ -1,0 +1,49 @@
+{
+  "name": "bible-hub-api",
+  "version": "0.1.0",
+  "description": "Local-first TypeScript core library, AXI CLI, and MCP server for BibleHub Scripture passages, verse analysis, lexicons, and concordances",
+  "type": "module",
+  "engines": {
+    "node": ">=20.18.1"
+  },
+  "bin": {
+    "biblehub": "./bin/biblehub.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/index.d.ts",
+      "import": "./dist/mcp/index.js"
+    }
+  },
+  "files": [
+    "SKILL.md",
+    "bin/",
+    "dist/"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "skill:generate": "npm run build && node scripts/generate-skill.mjs",
+    "skill:check": "npm run build && node scripts/generate-skill.mjs --check",
+    "check": "npm run typecheck && npm run skill:check && npm test",
+    "test": "npm run build && npm run build:test && node --test \"dist-test/test/**/*.test.js\"",
+    "test:live": "npm run build && npm run build:test && node --test dist-test/live/smoke.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@toon-format/toon": "^4.4.0",
+    "cheerio": "^1.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3"
+  }
+}
