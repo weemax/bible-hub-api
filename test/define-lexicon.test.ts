@@ -8,6 +8,7 @@ import {
   defineStrongs,
   parseStrongsNumber,
 } from "../src/index.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -29,21 +30,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("Strong's Number parsing and CLI validation", () => {
   it("parses Greek, Hebrew/Aramaic, leading-zero, and homograph Strong's Numbers case-insensitively", () => {
@@ -642,16 +628,17 @@ describe("biblehub define — default truncation and --full (Ticket #7)", () => 
     assert.ok(entry.topical_lexicon.text.length >= 700);
     assert.ok(entry.topical_lexicon.text.endsWith("..."));
 
-    // Contextual AXI help hints
+    // Transport-neutral core help hints (CLI formats concrete `biblehub` commands)
     assert.ok(Array.isArray(entry.help));
+    assert.ok(entry.help.every((hint) => !hint.includes("biblehub ")));
     assert.ok(
-      entry.help.some((hint) => hint.includes("biblehub define G3056 --section lexicon")),
+      entry.help.some((hint) => hint.includes('"lexicon"') && hint.includes("G3056")),
     );
     assert.ok(
-      entry.help.some((hint) => hint.includes("biblehub define G3056 --section topical")),
+      entry.help.some((hint) => hint.includes('"topical"') && hint.includes("G3056")),
     );
     assert.ok(
-      entry.help.some((hint) => hint.includes("biblehub define G3056 --full")),
+      entry.help.some((hint) => hint.includes("full: true") && hint.includes("G3056")),
     );
   });
 
@@ -874,6 +861,24 @@ describe("biblehub define — --section filtering and validation (Ticket #7)", (
     assert.equal("topical_lexicon" in multiOut, false);
     assert.equal("help" in multiOut, false);
 
+    // Repeated --section flags merge all requested sections
+    const ioRepeated = createRecorder();
+    const repeatedCode = await runCli(
+      ["define", "G3056", "--section", "summary", "--section", "lexicon", "--json"],
+      {
+        fetch: recorded.fetch,
+        stdout: ioRepeated.stdout,
+        stderr: ioRepeated.stderr,
+        env: testCache.env,
+      },
+    );
+    assert.equal(repeatedCode, 0);
+    assert.equal(ioRepeated.getStderr(), "");
+    const repeatedOut = JSON.parse(ioRepeated.getStdout()) as Record<string, unknown>;
+    assert.ok(repeatedOut.summary);
+    assert.ok(repeatedOut.lexicon);
+    assert.equal("nas_concordance" in repeatedOut, false);
+
     // --section all returns everything untruncated with no truncation hints
     const allEntry = await defineStrongs("G3056", {
       fetch: recorded.fetch,
@@ -1011,7 +1016,8 @@ describe("biblehub define — homograph sub-entries (H1254a) (Ticket #7)", () =>
 
     assert.ok(Array.isArray(entry.help));
     assert.equal(entry.help.length, 1);
-    assert.ok(entry.help[0]!.includes("biblehub define H1254"));
+    assert.ok(!entry.help[0]!.includes("biblehub "));
+    assert.ok(entry.help[0]!.includes("H1254"));
     assert.ok(entry.help[0]!.includes("Brown-Driver-Briggs"));
     assert.ok(entry.help[0]!.includes("Topical Lexicon"));
   });
@@ -1053,7 +1059,7 @@ describe("biblehub define — homograph sub-entries (H1254a) (Ticket #7)", () =>
     });
     assert.equal(fullHomograph.base_entry, "H1254");
     assert.ok(
-      fullHomograph.help?.some((h) => h.includes("biblehub define H1254")),
+      fullHomograph.help?.some((h) => h.includes("H1254") && !h.includes("biblehub ")),
     );
 
     // --section lexicon on H1254a reports explicit note + base_entry pointer hint

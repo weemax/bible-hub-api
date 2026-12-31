@@ -9,6 +9,7 @@ import {
   resolveTranslation,
   TRANSLATIONS,
 } from "../src/index.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -27,21 +28,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("Translation registry and alias resolution", () => {
   it("contains all 46 verified BibleHub translations with canonical slugs, names, and testament coverage", () => {

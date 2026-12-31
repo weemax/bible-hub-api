@@ -1,6 +1,8 @@
 import { type CommandFlagSpec, formatValidFlags } from "./guidance.js";
 
-export type ParsedFlagValue = boolean | string;
+export type ParsedFlagValue = boolean | string | string[];
+
+const NEGATIVE_NUMBER_RE = /^-\d+(?:\.\d+)?$/;
 
 export interface ParseArgsSuccess {
   ok: true;
@@ -33,6 +35,26 @@ function hasJsonFlag(argv: readonly string[]): boolean {
     }
   }
   return false;
+}
+
+function assignFlagValue(
+  flags: Record<string, ParsedFlagValue>,
+  key: string,
+  value: string,
+  repeatable: boolean | undefined,
+): void {
+  if (repeatable) {
+    const existing = flags[key];
+    if (Array.isArray(existing)) {
+      existing.push(value);
+    } else if (typeof existing === "string") {
+      flags[key] = [existing, value];
+    } else {
+      flags[key] = [value];
+    }
+  } else {
+    flags[key] = value;
+  }
 }
 
 export function parseCommandArgs(
@@ -113,7 +135,7 @@ export function parseCommandArgs(
             json: jsonRequested,
           };
         }
-        flags[key] = inlineValue;
+        assignFlagValue(flags, key, inlineValue, spec.repeatable);
         continue;
       }
 
@@ -121,7 +143,9 @@ export function parseCommandArgs(
       if (
         next === undefined ||
         next.length === 0 ||
-        (next.startsWith("-") && next !== "-")
+        (next.startsWith("-") &&
+          next !== "-" &&
+          !NEGATIVE_NUMBER_RE.test(next))
       ) {
         return {
           ok: false,
@@ -130,7 +154,7 @@ export function parseCommandArgs(
           json: jsonRequested,
         };
       }
-      flags[key] = next;
+      assignFlagValue(flags, key, next, spec.repeatable);
       i += 1;
       continue;
     }

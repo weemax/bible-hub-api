@@ -7,6 +7,7 @@ import {
   listOccurrences,
   parseStrongsNumber,
 } from "../src/index.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -113,7 +114,8 @@ describe("listOccurrences — Greek and Hebrew concordance parsing & caching", (
       int: "moreover the statement of you Yes",
     });
     assert.ok(first.note?.includes("300"));
-    assert.ok(first.help?.includes("--offset 25"));
+    assert.ok(first.help?.includes("offset 25"));
+    assert.ok(!first.help?.includes("biblehub "));
 
     // Repeat call must serve from permanent disk cache with zero additional fetches
     const second = await listOccurrences("G3056", {
@@ -156,7 +158,8 @@ describe("listOccurrences — Greek and Hebrew concordance parsing & caching", (
       int: "in the beginning created God",
     });
     assert.equal(entry.note, undefined);
-    assert.ok(entry.help?.includes("--offset 25"));
+    assert.ok(entry.help?.includes("offset 25"));
+    assert.ok(!entry.help?.includes("biblehub "));
   });
 });
 
@@ -175,7 +178,8 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
     assert.equal(page2.returned, 25);
     assert.equal(page2.offset, 25);
     assert.equal(page2.limit, 25);
-    assert.ok(page2.help?.includes("--offset 50"));
+    assert.ok(page2.help?.includes("offset 50"));
+    assert.ok(!page2.help?.includes("biblehub "));
 
     const lastPage = await listOccurrences("H7225", {
       fetch: recorded.fetch,
@@ -198,7 +202,8 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
     assert.equal(beyond.returned, 0);
     assert.deepEqual(beyond.occurrences, []);
     assert.ok(beyond.message?.includes("0 occurrences"));
-    assert.ok(beyond.help?.includes("--offset 0"));
+    assert.ok(beyond.help?.includes("offset 0"));
+    assert.ok(!beyond.help?.includes("biblehub "));
   });
 
   it("never suggests paginating past BibleHub's 300-row HTML cap on G3056", async () => {
@@ -244,8 +249,9 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
       johnPage.occurrences.slice(0, 3).map((o) => o.reference),
       ["John 1:1", "John 1:1", "John 1:1"],
     );
-    assert.ok(johnPage.help?.includes("--book john"));
-    assert.ok(johnPage.help?.includes("--offset 10"));
+    assert.ok(johnPage.help?.includes("John"));
+    assert.ok(johnPage.help?.includes("offset 10"));
+    assert.ok(!johnPage.help?.includes("biblehub "));
 
     const firstCor = await listOccurrences("G3056", {
       fetch: recorded.fetch,
@@ -258,8 +264,9 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
     assert.equal(firstCor.book_name, "1 Corinthians");
     assert.equal(firstCor.filtered_occurrences, 17);
     assert.equal(firstCor.returned, 10);
-    assert.ok(firstCor.help?.includes('--book "1 Corinthians"'));
-    assert.ok(firstCor.help?.includes("--offset 10"));
+    assert.ok(firstCor.help?.includes("1 Corinthians"));
+    assert.ok(firstCor.help?.includes("offset 10"));
+    assert.ok(!firstCor.help?.includes("biblehub "));
   });
 
   it("returns a definitive empty state when --book matches 0 occurrences alongside total Bible-wide count", async () => {
@@ -282,7 +289,8 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
     assert.ok(empty.message?.includes("0 occurrences"));
     assert.ok(empty.message?.includes("Ruth"));
     assert.ok(empty.message?.includes("51"));
-    assert.ok(empty.help?.includes("biblehub occurrences H7225"));
+    assert.ok(empty.help?.includes("H7225"));
+    assert.ok(!empty.help?.includes("biblehub "));
   });
 
   it("handles rows that legitimately omit KJV: or NAS: excerpts cleanly", async () => {
@@ -345,18 +353,31 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
     assert.ok(entry.note?.includes("H7225"));
   });
 
-  it("rejects invalid limit, offset, or unknown --book with exit code 2 before any HTTP call", async () => {
+  it("rejects invalid limit, offset, or unknown --book with consistent error codes and exit code 2 before any HTTP call", async () => {
     const recorded = createFixtureFetch({
       "/greek/strongs_3056.htm": { body: g3056Html },
     });
 
     await assert.rejects(
       () => listOccurrences("G3056", { fetch: recorded.fetch, env: testCache.env, limit: 0 }),
-      (err: unknown) => err instanceof BibleHubError && err.exitCode === 2,
+      (err: unknown) =>
+        err instanceof BibleHubError &&
+        err.code === "INVALID_ARGUMENT" &&
+        err.exitCode === 2,
+    );
+    await assert.rejects(
+      () => listOccurrences("G3056", { fetch: recorded.fetch, env: testCache.env, limit: -5 }),
+      (err: unknown) =>
+        err instanceof BibleHubError &&
+        err.code === "INVALID_ARGUMENT" &&
+        err.exitCode === 2,
     );
     await assert.rejects(
       () => listOccurrences("G3056", { fetch: recorded.fetch, env: testCache.env, offset: -1 }),
-      (err: unknown) => err instanceof BibleHubError && err.exitCode === 2,
+      (err: unknown) =>
+        err instanceof BibleHubError &&
+        err.code === "INVALID_ARGUMENT" &&
+        err.exitCode === 2,
     );
     await assert.rejects(
       () => listOccurrences("G3056", { fetch: recorded.fetch, env: testCache.env, book: "NotABook" }),
@@ -369,13 +390,13 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
     assert.equal(recorded.requests.length, 0);
   });
 
-  it("throws PASSAGE_NOT_FOUND (exit 1) on HTTP 404 and PARSE_ERROR (exit 1) on empty/malformed HTTP 200", async () => {
+  it("throws STRONGS_NOT_FOUND (exit 1) on HTTP 404 and PARSE_ERROR (exit 1) on empty/malformed HTTP 200", async () => {
     const recorded404 = createFixtureFetch({});
     await assert.rejects(
       () => listOccurrences("G99999", { fetch: recorded404.fetch, env: testCache.env }),
       (err: unknown) =>
         err instanceof BibleHubError &&
-        err.code === "PASSAGE_NOT_FOUND" &&
+        err.code === "STRONGS_NOT_FOUND" &&
         err.exitCode === 1,
     );
 
@@ -393,21 +414,6 @@ describe("listOccurrences — pagination, book filtering, edge cases, and errors
     );
   });
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("CLI `biblehub occurrences`", () => {
   it("outputs TOON by default and identical JSON with --json for `biblehub occurrences G3056`", async () => {
@@ -473,7 +479,7 @@ describe("CLI `biblehub occurrences`", () => {
     assert.equal(filtered.offset, 5);
     assert.equal(filtered.limit, 5);
     assert.equal(filtered.returned, 5);
-    assert.ok(String(filtered.help).includes("--offset 10"));
+    assert.ok(String(filtered.help).includes('biblehub occurrences G3056 --book "1 Corinthians" --offset 10'));
 
     const ioEmpty = createRecorder();
     const codeEmpty = await runCli(["occurrences", "H7225", "--book", "ruth"], {
@@ -490,6 +496,7 @@ describe("CLI `biblehub occurrences`", () => {
     assert.equal(empty.returned, 0);
     assert.ok(String(empty.message).includes("0 occurrences"));
     assert.ok(String(empty.message).includes("51"));
+    assert.ok(String(empty.help).includes("biblehub occurrences H7225"));
   });
 
   it("bypasses cache and updates cached HTML when --refresh is passed", async () => {
@@ -585,15 +592,42 @@ describe("CLI `biblehub occurrences`", () => {
     assert.ok(String(bogusPayload.help).includes("--book"));
     assert.ok(String(bogusPayload.help).includes("--refresh"));
 
+    for (const badNumericArgs of [
+      ["occurrences", "G3056", "--limit", "0", "--json"],
+      ["occurrences", "G3056", "--limit", "-5", "--json"],
+      ["occurrences", "G3056", "--limit", "abc", "--json"],
+      ["occurrences", "G3056", "--limit=1.5", "--json"],
+      ["occurrences", "G3056", "--offset", "-1", "--json"],
+      ["occurrences", "G3056", "--offset=-1", "--json"],
+      ["occurrences", "G3056", "--offset", "xyz", "--json"],
+    ]) {
+      const ioBad = createRecorder();
+      const code = await runCli(badNumericArgs, {
+        fetch: recorded.fetch,
+        stdout: ioBad.stdout,
+        stderr: ioBad.stderr,
+        env: testCache.env,
+      });
+      assert.equal(code, 2, `Expected exit 2 for args: ${badNumericArgs.join(" ")}`);
+      assert.equal(ioBad.getStderr(), "");
+      const payload = JSON.parse(ioBad.getStdout()) as Record<string, unknown>;
+      assert.equal(
+        payload.code,
+        "INVALID_ARGUMENT",
+        `Expected INVALID_ARGUMENT for args: ${badNumericArgs.join(" ")}, got: ${JSON.stringify(payload)}`,
+      );
+      assert.equal(typeof payload.error, "string");
+      assert.ok(
+        !String(payload.error).includes("missing value"),
+        `Should validate negative number instead of treating it as missing flag value: ${String(payload.error)}`,
+      );
+      assert.equal(typeof payload.help, "string");
+    }
+
     for (const badArgs of [
       ["occurrences"],
       ["occurrences", "G3056", "extra"],
       ["occurrences", "NOTSTRONGS"],
-      ["occurrences", "G3056", "--limit", "0"],
-      ["occurrences", "G3056", "--limit", "abc"],
-      ["occurrences", "G3056", "--limit=1.5"],
-      ["occurrences", "G3056", "--offset=-1"],
-      ["occurrences", "G3056", "--offset", "xyz"],
       ["occurrences", "G3056", "--book", "NotABook"],
     ]) {
       const ioBad = createRecorder();

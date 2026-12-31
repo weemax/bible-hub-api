@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { BibleHubError } from "../errors.js";
 import type { InterlinearLanguage, InterlinearToken } from "../types.js";
+import { extractStrongsFromHref, normalizeWhitespace } from "./dom-utils.js";
 
 export interface ParsedInterlinearToken extends InterlinearToken {
   transliterationSlug?: string;
@@ -11,28 +12,10 @@ export interface ParsedInterlinearVerse {
   tokens: ParsedInterlinearToken[];
 }
 
-const STRONGS_HREF_RE = /(?:^|\/)(greek|hebrew)\/(\d+[a-z]?)\.htm$/i;
 const TRANSLIT_SLUG_HREF_RE = /(?:^|\/)(?:greek|hebrew)\/([a-z_]+?)_(\d+[a-z]?)\.htm$/i;
 
-function normalizeText(raw: string): string {
-  return raw.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
-}
-
 function normalizeMorphologyCode(raw: string): string {
-  return normalizeText(raw).replace(/\u2011/g, "-");
-}
-
-function extractStrongsFromHref(href: string | undefined): string | null {
-  if (!href) {
-    return null;
-  }
-  const match = href.trim().match(STRONGS_HREF_RE);
-  if (!match) {
-    return null;
-  }
-  const prefix = match[1]!.toLowerCase() === "greek" ? "G" : "H";
-  const numberAndSuffix = match[2]!.toLowerCase();
-  return `${prefix}${numberAndSuffix}`;
+  return normalizeWhitespace(raw).replace(/\u2011/g, "-");
 }
 
 function extractTranslitSlug(href: string | undefined): string | undefined {
@@ -62,7 +45,7 @@ function isMorphologyHref(href: string | undefined): boolean {
 
 export function parseInterlinearHtml(
   html: string,
-  contextLabel = "interlinear verse",
+  contextLabel = "Verse Analysis",
 ): ParsedInterlinearVerse {
   const $ = cheerio.load(html);
   const container = $("#leftbox .padleft").first();
@@ -70,9 +53,9 @@ export function parseInterlinearHtml(
   if (container.length === 0) {
     throw new BibleHubError(
       "PARSE_ERROR",
-      `Could not locate interlinear content while parsing ${contextLabel}`,
+      `Could not locate Verse Analysis content while parsing ${contextLabel}`,
       {
-        help: "BibleHub returned unexpected HTML without an interlinear container.",
+        help: "BibleHub returned unexpected HTML without a Verse Analysis container.",
       },
     );
   }
@@ -81,9 +64,9 @@ export function parseInterlinearHtml(
   if (tables.length === 0) {
     throw new BibleHubError(
       "PARSE_ERROR",
-      `Parsed zero interlinear tokens for ${contextLabel}`,
+      `Parsed zero Interlinear Tokens for ${contextLabel}`,
       {
-        help: "The fetched BibleHub interlinear page did not contain readable interlinear tokens.",
+        help: "The fetched BibleHub Verse Analysis HTML did not contain readable Interlinear Tokens.",
       },
     );
   }
@@ -98,17 +81,17 @@ export function parseInterlinearHtml(
       detectedLanguage = isHebrew ? "hebrew" : "greek";
     }
 
-    const surface = normalizeText(
+    const surface = normalizeWhitespace(
       (isHebrew ? $table.find("span.hebrew") : $table.find("span.greek"))
         .first()
         .text(),
     );
     const $translitSpan = $table.find("span.translit").first();
-    const transliteration = normalizeText($translitSpan.text());
+    const transliteration = normalizeWhitespace($translitSpan.text());
     const transliterationSlug = extractTranslitSlug(
       $translitSpan.find("a").first().attr("href"),
     );
-    const gloss = normalizeText($table.find("span.eng").first().text());
+    const gloss = normalizeWhitespace($table.find("span.eng").first().text());
 
     let strongs = "";
     let morphology = "";
@@ -128,7 +111,7 @@ export function parseInterlinearHtml(
 
       if (!morphology && isMorphologyHref(href)) {
         morphology = normalizeMorphologyCode($a.text());
-        morphologyDescription = normalizeText($a.attr("title") ?? "");
+        morphologyDescription = normalizeWhitespace($a.attr("title") ?? "");
       }
     });
 
@@ -150,9 +133,9 @@ export function parseInterlinearHtml(
   if (tokens.length === 0) {
     throw new BibleHubError(
       "PARSE_ERROR",
-      `Parsed zero interlinear tokens for ${contextLabel}`,
+      `Parsed zero Interlinear Tokens for ${contextLabel}`,
       {
-        help: "The fetched BibleHub interlinear page did not contain readable interlinear tokens.",
+        help: "The fetched BibleHub Verse Analysis HTML did not contain readable Interlinear Tokens.",
       },
     );
   }

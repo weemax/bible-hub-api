@@ -72,7 +72,7 @@ export async function readPassage(
       "TRANSLATION_UNSUPPORTED",
       `${translation.name} (${translation.code}) only covers the ${coveredTestament} and does not include ${ref.bookName} (${requestedTestament})`,
       {
-        help: `Choose a full-Bible translation instead, e.g. \`biblehub read "${ref.canonical}" --translation bsb\`.`,
+        help: `Choose a full-Bible Translation instead (e.g. "bsb") for "${ref.canonical}".`,
         details: {
           passage: ref.canonical,
           translation: translation.code,
@@ -114,7 +114,7 @@ export async function readPassage(
         "PASSAGE_NOT_FOUND",
         `Verse ${start === end ? start : `${start}-${end}`} is out of range for ${ref.bookName} ${ref.chapter} (1-${maxVerse})`,
         {
-          help: `Choose a verse between 1 and ${maxVerse}, e.g. \`biblehub read "${ref.bookName} ${ref.chapter}:1"\`.`,
+          help: `Choose a verse between 1 and ${maxVerse}, e.g. "${ref.bookName} ${ref.chapter}:1".`,
           details: { passage: ref.canonical, max_verse: maxVerse },
         },
       );
@@ -126,7 +126,7 @@ export async function readPassage(
         "PASSAGE_NOT_FOUND",
         `Verse ${start === end ? start : `${start}-${end}`} was not found in ${ref.bookName} ${ref.chapter} (1-${maxVerse})`,
         {
-          help: `Choose a verse between 1 and ${maxVerse}, e.g. \`biblehub read "${ref.bookName} ${ref.chapter}:1"\`.`,
+          help: `Choose a verse between 1 and ${maxVerse}, e.g. "${ref.bookName} ${ref.chapter}:1".`,
           details: { passage: ref.canonical, max_verse: maxVerse },
         },
       );
@@ -168,8 +168,12 @@ export async function readParallelPassage(
       "INVALID_REFERENCE",
       `Parallel comparison requires a single verse, not whole chapter "${ref.canonical}"`,
       {
-        help: `Specify a single verse for --parallel, e.g. \`biblehub read "${ref.bookName} ${ref.chapter}:1" --parallel\`.`,
-        details: { passage: ref.canonical },
+        help: `Specify a single verse for parallel comparison, e.g. "${ref.bookName} ${ref.chapter}:1".`,
+        details: {
+          passage: ref.canonical,
+          reason: "parallel_requires_single_verse",
+          example_verse: `${ref.bookName} ${ref.chapter}:1`,
+        },
       },
     );
   }
@@ -179,8 +183,12 @@ export async function readParallelPassage(
       "INVALID_REFERENCE",
       `Parallel comparison requires a single verse, not verse range "${ref.canonical}"`,
       {
-        help: `Specify a single verse for --parallel, e.g. \`biblehub read "${ref.bookName} ${ref.chapter}:${ref.startVerse}" --parallel\`.`,
-        details: { passage: ref.canonical },
+        help: `Specify a single verse for parallel comparison, e.g. "${ref.bookName} ${ref.chapter}:${ref.startVerse}".`,
+        details: {
+          passage: ref.canonical,
+          reason: "parallel_requires_single_verse",
+          example_verse: `${ref.bookName} ${ref.chapter}:${ref.startVerse}`,
+        },
       },
     );
   }

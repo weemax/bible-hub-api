@@ -9,6 +9,7 @@ import {
   parsePassageReference,
   readPassage,
 } from "../src/index.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -26,21 +27,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("66-book canonical catalog and book lookup", () => {
   it("contains all 66 Protestant canonical books (39 OT + 27 NT) in canonical order", () => {
@@ -93,6 +79,52 @@ describe("66-book canonical catalog and book lookup", () => {
       assert.equal(ref.endVerse, endV, `endVerse mismatch for "${input}"`);
       assert.equal(ref.canonical, canonical, `canonical mismatch for "${input}"`);
     }
+  });
+
+  it("parses same-chapter ch:v-ch:v ranges as valid single-chapter verse ranges and rejects inverted bounds", () => {
+    const range = parsePassageReference("John 1:1-1:5");
+    assert.equal(range.bookSlug, "john");
+    assert.equal(range.chapter, 1);
+    assert.equal(range.startVerse, 1);
+    assert.equal(range.endVerse, 5);
+    assert.equal(range.canonical, "John 1:1-5");
+
+    const single = parsePassageReference("John 1:1-1:1");
+    assert.equal(single.chapter, 1);
+    assert.equal(single.startVerse, 1);
+    assert.equal(single.endVerse, 1);
+    assert.equal(single.canonical, "John 1:1");
+
+    const epistle = parsePassageReference("1 Cor 13:4-13:7");
+    assert.equal(epistle.bookSlug, "1_corinthians");
+    assert.equal(epistle.chapter, 13);
+    assert.equal(epistle.startVerse, 4);
+    assert.equal(epistle.endVerse, 7);
+    assert.equal(epistle.canonical, "1 Corinthians 13:4-7");
+
+    assert.throws(
+      () => parsePassageReference("John 1:5-1:2"),
+      (err: unknown) =>
+        isBibleHubError(err) &&
+        err.code === "INVALID_REFERENCE" &&
+        err.exitCode === 2,
+    );
+
+    assert.throws(
+      () => parsePassageReference("John 1:0-1:5"),
+      (err: unknown) =>
+        isBibleHubError(err) &&
+        err.code === "INVALID_REFERENCE" &&
+        err.exitCode === 2,
+    );
+
+    assert.throws(
+      () => parsePassageReference("John 99:1-99:5"),
+      (err: unknown) =>
+        isBibleHubError(err) &&
+        err.code === "INVALID_REFERENCE" &&
+        err.exitCode === 2,
+    );
   });
 
   it("exports lookupBook for reusable book resolution across all 66 books", () => {

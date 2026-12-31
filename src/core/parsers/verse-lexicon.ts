@@ -3,31 +3,14 @@ import type { CheerioAPI } from "cheerio";
 import type { AnyNode, Element } from "domhandler";
 import { BibleHubError } from "../errors.js";
 import type {
+  AlignedLexiconTable,
   KjvLexiconEntry,
   NasbLexiconRow,
-  VerseLexicon,
 } from "../types.js";
+import { extractStrongsFromHref, normalizeWhitespace } from "./dom-utils.js";
 
-const STRONGS_HREF_RE = /\/(greek|hebrew)\/(\d+[a-z]?)\.htm$/i;
 const KJV_HEADING_RE = /^KJV\s+Lexicon$/i;
 const OT_ITSPAN_RE = /^(.+?)\s*\(([^)]+)\)\s*$/;
-
-function normalizeWhitespace(raw: string): string {
-  return raw.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
-}
-
-function extractStrongsFromHref(href: string | undefined): string | undefined {
-  if (!href) {
-    return undefined;
-  }
-  const match = href.trim().match(STRONGS_HREF_RE);
-  if (!match) {
-    return undefined;
-  }
-  const prefix = match[1]!.toLowerCase() === "greek" ? "G" : "H";
-  const numberAndSuffix = match[2]!.toLowerCase();
-  return `${prefix}${numberAndSuffix}`;
-}
 
 function stripSurroundingParens(raw: string): string {
   const trimmed = normalizeWhitespace(raw);
@@ -307,8 +290,8 @@ function parseKjvLexicon($: CheerioAPI): KjvLexiconEntry[] {
 
 export function parseVerseLexiconHtml(
   html: string,
-  contextLabel = "verse lexicon",
-): VerseLexicon {
+  contextLabel = "Translation-aligned lexicon tables",
+): AlignedLexiconTable {
   const $ = cheerio.load(html);
   const nasb = parseNasbTable($);
   const kjv = parseKjvLexicon($);
@@ -316,9 +299,9 @@ export function parseVerseLexiconHtml(
   if (nasb.length === 0 && kjv.length === 0) {
     throw new BibleHubError(
       "PARSE_ERROR",
-      `Parsed zero NASB or KJV lexicon entries for ${contextLabel}`,
+      `Parsed zero Translation-aligned lexicon table entries for ${contextLabel}`,
       {
-        help: "The fetched BibleHub verse lexicon page did not contain readable NASB or KJV lexicon tables.",
+        help: "The fetched BibleHub HTML did not contain readable Translation-aligned lexicon tables.",
       },
     );
   }

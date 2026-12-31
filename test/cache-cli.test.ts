@@ -18,21 +18,7 @@ import {
   createHtmlCache,
   getCacheStatus,
 } from "../src/index.js";
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
+import { createRecorder } from "./helpers/cli.js";
 
 const tempDirs: string[] = [];
 

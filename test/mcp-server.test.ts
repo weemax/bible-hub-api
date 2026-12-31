@@ -392,6 +392,9 @@ describe("MCP server — analyze_verse tool", () => {
       assert.equal(cappedData.total_verses, 11);
       assert.equal(cappedData.verses_returned, 10);
       assert.equal(cappedData.truncated, true);
+      assert.ok(cappedData.help?.includes("analyze_verse"));
+      assert.ok(cappedData.help?.includes("full: true"));
+      assert.ok(!cappedData.help?.includes("biblehub "));
 
       const full = await client.callTool({
         name: "analyze_verse",
@@ -439,6 +442,8 @@ describe("MCP server — define_strongs tool", () => {
       assert.ok((defData.lexicon?.total_chars ?? 0) > 1000);
       assert.equal(defData.topical_lexicon?.truncated, true);
       assert.ok((defData.help?.length ?? 0) > 0);
+      assert.ok(defData.help?.some((h) => h.includes("define_strongs") && h.includes("full: true")));
+      assert.ok(defData.help?.every((h) => !h.includes("biblehub ")));
 
       // Specific section returns untruncated content and serves from cache (0 new fetches)
       const sectionOnly = await client.callTool({
@@ -484,7 +489,8 @@ describe("MCP server — define_strongs tool", () => {
       assert.deepEqual(decode(getSingleTextContent(homograph)), homographData);
       assert.equal(homographData.strongs, "H1254a");
       assert.equal(homographData.base_entry, "H1254");
-      assert.ok(homographData.help?.some((h) => h.includes("H1254")));
+      assert.ok(homographData.help?.some((h) => h.includes("define_strongs") && h.includes("H1254")));
+      assert.ok(homographData.help?.every((h) => !h.includes("biblehub ")));
     } finally {
       await close();
     }
@@ -517,7 +523,10 @@ describe("MCP server — list_occurrences tool", () => {
       assert.equal(page1Data.offset, 0);
       assert.equal(page1Data.returned, 25);
       assert.equal(page1Data.occurrences.length, 25);
-      assert.ok(page1Data.help?.includes("--offset 25"));
+      assert.ok(page1Data.help?.includes("list_occurrences"));
+      assert.ok(page1Data.help?.includes("offset: 25"));
+      assert.ok(!page1Data.help?.includes("biblehub "));
+      assert.ok(!page1Data.help?.includes("--offset"));
 
       // Paginated slice hits cache (0 new fetches)
       const slice = await client.callTool({
@@ -614,14 +623,16 @@ describe("MCP server — structured error handling and server resilience", () =>
         name: "read_passage",
         arguments: { passage: "John 1:50-2:5" },
       });
-      assertStructuredMcpError(crossChapter, "CROSS_CHAPTER_UNSUPPORTED");
+      const crossPayload = assertStructuredMcpError(crossChapter, "CROSS_CHAPTER_UNSUPPORTED");
+      assert.ok(!crossPayload.error.help?.includes("biblehub "));
 
       // Unknown translation
       const badTrans = await client.callTool({
         name: "read_passage",
         arguments: { passage: "John 1:1", translation: "NOPE" },
       });
-      assertStructuredMcpError(badTrans, "UNKNOWN_TRANSLATION");
+      const badTransPayload = assertStructuredMcpError(badTrans, "UNKNOWN_TRANSLATION");
+      assert.ok(!badTransPayload.error.help?.includes("biblehub "));
 
       // Parallel with range
       const parallelRange = await client.callTool({

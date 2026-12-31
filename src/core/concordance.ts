@@ -8,10 +8,6 @@ import type { ConcordanceEntry, ListOccurrencesOptions } from "./types.js";
 export const DEFAULT_OCCURRENCES_LIMIT = 25;
 export const DEFAULT_OCCURRENCES_OFFSET = 0;
 
-function formatBookFlag(book: BookMetadata): string {
-  return book.slug.includes("_") ? ` --book "${book.name}"` : ` --book ${book.slug}`;
-}
-
 export async function listOccurrences(
   strongsInput: string,
   options: ListOccurrencesOptions = {},
@@ -21,10 +17,11 @@ export async function listOccurrences(
   const limit = options.limit ?? DEFAULT_OCCURRENCES_LIMIT;
   if (!Number.isInteger(limit) || limit < 1) {
     throw new BibleHubError(
-      "INVALID_REFERENCE",
-      `Invalid --limit value "${String(options.limit)}": limit must be a positive integer`,
+      "INVALID_ARGUMENT",
+      `Invalid limit value "${String(options.limit)}": limit must be a positive integer`,
       {
-        help: `Specify a positive integer for --limit, e.g. \`biblehub occurrences ${strongs.canonical} --limit 25\`.`,
+        help: `Specify a positive integer for limit (e.g. 25).`,
+        details: { strongs: strongs.canonical, field: "limit", value: options.limit },
       },
     );
   }
@@ -32,10 +29,11 @@ export async function listOccurrences(
   const offset = options.offset ?? DEFAULT_OCCURRENCES_OFFSET;
   if (!Number.isInteger(offset) || offset < 0) {
     throw new BibleHubError(
-      "INVALID_REFERENCE",
-      `Invalid --offset value "${String(options.offset)}": offset must be a non-negative integer`,
+      "INVALID_ARGUMENT",
+      `Invalid offset value "${String(options.offset)}": offset must be a non-negative integer`,
       {
-        help: `Specify a non-negative integer for --offset, e.g. \`biblehub occurrences ${strongs.canonical} --offset 0\`.`,
+        help: `Specify a non-negative integer for offset (e.g. 0).`,
+        details: { strongs: strongs.canonical, field: "offset", value: options.offset },
       },
     );
   }
@@ -46,9 +44,9 @@ export async function listOccurrences(
     if (!bookFilter) {
       throw new BibleHubError(
         "INVALID_REFERENCE",
-        `Unknown book "${options.book}" for --book filter`,
+        `Unknown book "${options.book}" for book filter`,
         {
-          help: `Use a recognized canonical book name or abbreviation such as --book john or --book "1 cor".`,
+          help: 'Use a recognized canonical book name or abbreviation such as "john" or "1 cor".',
         },
       );
     }
@@ -61,10 +59,10 @@ export async function listOccurrences(
 
   if (result.status === 404 || result.html === null) {
     throw new BibleHubError(
-      "PASSAGE_NOT_FOUND",
-      `Concordance entry for ${baseCanonical} was not found on BibleHub`,
+      "STRONGS_NOT_FOUND",
+      `Concordance Entry for ${baseCanonical} was not found on BibleHub`,
       {
-        help: `Verify the Strong's Number "${strongs.canonical}" and retry, e.g. \`biblehub occurrences G3056\` or \`biblehub occurrences H7225\`.`,
+        help: `Verify the Strong's Number "${strongs.canonical}" and retry (e.g. "G3056" or "H7225").`,
         details: { strongs: baseCanonical, path },
       },
     );
@@ -95,7 +93,7 @@ export async function listOccurrences(
   let message: string | undefined;
   let help: string | undefined;
 
-  const bookFlag = bookFilter ? formatBookFlag(bookFilter) : "";
+  const bookSuffix = bookFilter ? ` in ${bookFilter.name}` : "";
   const remaining = matched.length - (offset + slice.length);
 
   if (bookFilter && matched.length === 0) {
@@ -103,15 +101,15 @@ export async function listOccurrences(
       availableOccurrences < totalOccurrences
         ? `0 occurrences of ${baseCanonical} found in ${bookFilter.name} within the ${availableOccurrences} listed occurrences (${totalOccurrences} total occurrences across the Bible).`
         : `0 occurrences of ${baseCanonical} found in ${bookFilter.name} (${totalOccurrences} total occurrences across the Bible).`;
-    help = `Run \`biblehub occurrences ${baseCanonical}\` to view occurrences across all books (${totalOccurrences} total).`;
+    help = `Query ${baseCanonical} without a book filter to view occurrences across all books (${totalOccurrences} total).`;
   } else if (slice.length === 0 && offset > 0) {
     message = bookFilter
       ? `0 occurrences returned at offset ${offset} in ${bookFilter.name} (${matched.length} occurrences in ${bookFilter.name}, ${totalOccurrences} total across the Bible).`
       : `0 occurrences returned at offset ${offset} (${availableOccurrences} available of ${totalOccurrences} total occurrences across the Bible).`;
-    help = `Run \`biblehub occurrences ${baseCanonical}${bookFlag} --offset 0 --limit ${limit}\` to view from the beginning.`;
+    help = `Query ${baseCanonical}${bookSuffix} with offset 0 and limit ${limit} to view from the beginning.`;
   } else if (remaining > 0) {
     const nextOffset = offset + slice.length;
-    help = `Run \`biblehub occurrences ${baseCanonical}${bookFlag} --offset ${nextOffset} --limit ${limit}\` for the next page (${remaining} more available).`;
+    help = `Pass offset ${nextOffset} and limit ${limit} for ${baseCanonical}${bookSuffix} to retrieve the next page (${remaining} more available).`;
   }
 
   return {

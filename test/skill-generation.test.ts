@@ -3,40 +3,16 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { COMMANDS, CLI_DESCRIPTION, DEFAULT_TRANSLATION } from "../src/cli/guidance.js";
+import { TRANSLATIONS } from "../src/core/translations.js";
 import { renderSkillMarkdown, runSkillGenerator } from "../src/skill/generate.js";
-
-function findRepoRoot(startDir: string): string {
-  let dir = startDir;
-  while (!existsSync(resolve(dir, "package.json"))) {
-    const parent = dirname(dir);
-    if (parent === dir) {
-      throw new Error(`Could not locate package.json from ${startDir}`);
-    }
-    dir = parent;
-  }
-  return dir;
-}
+import { createRecorder } from "./helpers/cli.js";
+import { findRepoRoot } from "./helpers/fixtures.js";
 
 const repoRoot = findRepoRoot(import.meta.dirname);
 const generatorScript = resolve(repoRoot, "scripts", "generate-skill.mjs");
 const committedSkillPath = resolve(repoRoot, "SKILL.md");
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 function parseFrontmatter(markdown: string): {
   name?: string;
@@ -75,6 +51,10 @@ describe("Agent Skill generation (SKILL.md)", () => {
 
     assert.equal(name, "biblehub");
     assert.ok(description && description.length >= 40, "Expected non-empty trigger description");
+    assert.ok(
+      description.includes(`${TRANSLATIONS.length} Translations`),
+      `Expected skill description to reflect TRANSLATIONS.length (${TRANSLATIONS.length}), got: ${description}`,
+    );
     assert.match(description, /Passage/i);
     assert.match(description, /Translation/i);
     assert.match(description, /Verse Analysis/i);

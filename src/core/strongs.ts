@@ -21,7 +21,7 @@ export function parseStrongsNumber(input: string): ParsedStrongsNumber {
       "INVALID_STRONGS",
       `Invalid Strong's Number: "${input}"`,
       {
-        help: 'Use a Greek (G) or Hebrew/Aramaic (H) Strong\'s Number, e.g. `biblehub define G3056` or `biblehub define H7225`.',
+        help: 'Use a Greek (G) or Hebrew/Aramaic (H) Strong\'s Number, e.g. "G3056", "H7225", or "H1254a".',
         details: { input },
       },
     );
@@ -37,7 +37,7 @@ export function parseStrongsNumber(input: string): ParsedStrongsNumber {
       "INVALID_STRONGS",
       `Invalid Strong's Number: "${input}" (number must be positive)`,
       {
-        help: 'Use a positive Greek (G) or Hebrew/Aramaic (H) Strong\'s Number, e.g. `biblehub define G3056` or `biblehub define H7225`.',
+        help: 'Use a positive Greek (G) or Hebrew/Aramaic (H) Strong\'s Number, e.g. "G3056" or "H7225".',
         details: { input },
       },
     );

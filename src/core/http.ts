@@ -178,7 +178,7 @@ export function createPageFetcher(options: CoreOptions = {}): PageFetcher {
               "UPSTREAM_ERROR",
               `Network error fetching ${path}`,
               {
-                help: "Check network connectivity and retry the command.",
+                help: "Check network connectivity and retry.",
                 cause,
               },
             );

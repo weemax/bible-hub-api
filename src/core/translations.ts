@@ -165,7 +165,7 @@ export function resolveTranslation(
       "UNKNOWN_TRANSLATION",
       `Unknown translation "${raw}"`,
       {
-        help: 'Run `biblehub translations` to list supported slugs and aliases (e.g. bsb, niv, esv, nasb, nasb95, kjv, nlt).',
+        help: "Use a supported Translation slug or alias (e.g. bsb, niv, esv, nasb, nasb95, kjv, nlt).",
         details: { translation: raw },
       },
     );

@@ -13,8 +13,15 @@ import {
   readParallelPassage,
   readPassage,
 } from "../core/index.js";
+import { extractCoreOptions } from "../core/options.js";
 import type { CoreOptions } from "../core/types.js";
 import { VERSION } from "../version.js";
+import {
+  formatMcpConcordanceHelp,
+  formatMcpErrorHelp,
+  formatMcpLexiconHelp,
+  formatMcpPassageAnalysisHelp,
+} from "./hints.js";
 
 export type DiagnosticWriter = (chunk: string) => void;
 
@@ -54,40 +61,6 @@ export function formatToon(data: unknown): string {
   return encode(data);
 }
 
-function extractCoreOptions(
-  options: BibleHubMcpServerOptions,
-  refresh?: boolean,
-): CoreOptions {
-  return {
-    ...(options.fetch !== undefined ? { fetch: options.fetch } : {}),
-    ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
-    ...(options.userAgent !== undefined
-      ? { userAgent: options.userAgent }
-      : {}),
-    ...(options.cacheDir !== undefined ? { cacheDir: options.cacheDir } : {}),
-    ...(options.env !== undefined ? { env: options.env } : {}),
-    ...(options.homeDir !== undefined ? { homeDir: options.homeDir } : {}),
-    ...(options.maxConcurrency !== undefined
-      ? { maxConcurrency: options.maxConcurrency }
-      : {}),
-    ...(options.maxRetries !== undefined
-      ? { maxRetries: options.maxRetries }
-      : {}),
-    ...(options.retryBaseDelayMs !== undefined
-      ? { retryBaseDelayMs: options.retryBaseDelayMs }
-      : {}),
-    ...(options.retryMaxDelayMs !== undefined
-      ? { retryMaxDelayMs: options.retryMaxDelayMs }
-      : {}),
-    ...(options.sleep !== undefined ? { sleep: options.sleep } : {}),
-    ...(refresh !== undefined
-      ? { refresh }
-      : options.refresh !== undefined
-        ? { refresh: options.refresh }
-        : {}),
-  };
-}
-
 function toSuccessResult<T extends object>(payload: T) {
   const structuredContent = payload as unknown as Record<string, unknown>;
   return {
@@ -114,11 +87,12 @@ async function runTool<T extends object>(
     return toSuccessResult(result);
   } catch (err) {
     if (isBibleHubError(err)) {
+      const help = formatMcpErrorHelp(err);
       const errorPayload: McpErrorPayload = {
         error: {
           code: err.code,
           message: err.message,
-          ...(err.help !== undefined ? { help: err.help } : {}),
+          ...(help !== undefined ? { help } : {}),
         },
       };
       return toErrorResult(errorPayload);
@@ -152,7 +126,7 @@ export function createBibleHubMcpServer(
     "read_passage",
     {
       description:
-        "Read a single-chapter Scripture Passage (full chapter, single verse, or verse range) in a chosen Translation, or compare a single verse across all BibleHub translations with parallel=true.",
+        "Read a single-chapter Scripture Passage (full chapter, single verse, or verse range) in a chosen Translation, or compare a single verse across all BibleHub Translations with parallel=true.",
       inputSchema: {
         passage: z
           .string()
@@ -169,7 +143,7 @@ export function createBibleHubMcpServer(
           .boolean()
           .optional()
           .describe(
-            "Compare a single verse across all available BibleHub translations side by side (cannot be combined with translation).",
+            "Compare a single verse across all available BibleHub Translations side by side (cannot be combined with translation).",
           ),
         refresh: z
           .boolean()
@@ -187,12 +161,15 @@ export function createBibleHubMcpServer(
             "INVALID_ARGUMENT",
             "Cannot combine parallel=true with translation",
             {
-              help: "Pass either parallel=true to compare all translations or translation to read a single translation.",
+              help: "Pass either parallel: true to compare all Translations or translation to read a single Translation.",
             },
           );
         }
 
-        const coreOptions = extractCoreOptions(options, refresh);
+        const coreOptions = extractCoreOptions(
+          options,
+          refresh !== undefined ? { refresh } : {},
+        );
         if (parallel) {
           return readParallelPassage(passage, coreOptions);
         }
@@ -208,7 +185,7 @@ export function createBibleHubMcpServer(
     "analyze_verse",
     {
       description:
-        "Analyze a verse or single-chapter verse range into ordered original-language Greek, Hebrew, or Biblical Aramaic Interlinear Tokens, with optional critical texts, verse lexicon tables, word filtering, and deduplicated Lexicon Entry definitions.",
+        "Run Verse Analysis on a single verse or single-chapter verse range into ordered original-language Greek, Hebrew, or Biblical Aramaic Interlinear Tokens, with optional critical manuscript texts, Translation-aligned lexicon tables, word filtering, and deduplicated Lexicon Entry definitions.",
       inputSchema: {
         passage: z
           .string()
@@ -219,7 +196,7 @@ export function createBibleHubMcpServer(
           .union([z.array(INCLUDE_ENUM), z.string()])
           .optional()
           .describe(
-            'Supplementary views to attach: "text" (critical Greek/Hebrew editions) and/or "lexicon" (NASB/KJV verse lexicon tables). Accepts an array or comma-separated string.',
+            'Supplementary Verse Analysis views to attach: "text" (critical manuscript texts) and/or "lexicon" (Translation-aligned lexicon tables). Accepts an array or comma-separated string.',
           ),
         word: z
           .string()
@@ -249,15 +226,19 @@ export function createBibleHubMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ passage, include, word, define, full, refresh }) =>
-      runTool(stderr, () =>
-        analyzePassage(passage, {
-          ...extractCoreOptions(options, refresh),
+      runTool(stderr, async () => {
+        const analysis = await analyzePassage(passage, {
+          ...extractCoreOptions(
+            options,
+            refresh !== undefined ? { refresh } : {},
+          ),
           ...(include !== undefined ? { include } : {}),
           ...(word !== undefined ? { word } : {}),
           ...(define !== undefined ? { define } : {}),
           ...(full !== undefined ? { full } : {}),
-        }),
-      ),
+        });
+        return formatMcpPassageAnalysisHelp(analysis, { include, define });
+      }),
   );
 
   server.registerTool(
@@ -293,13 +274,17 @@ export function createBibleHubMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ strongs, section, full, refresh }) =>
-      runTool(stderr, () =>
-        defineStrongs(strongs, {
-          ...extractCoreOptions(options, refresh),
+      runTool(stderr, async () => {
+        const entry = await defineStrongs(strongs, {
+          ...extractCoreOptions(
+            options,
+            refresh !== undefined ? { refresh } : {},
+          ),
           ...(section !== undefined ? { section } : {}),
           ...(full !== undefined ? { full } : {}),
-        }),
-      ),
+        });
+        return formatMcpLexiconHelp(entry);
+      }),
   );
 
   server.registerTool(
@@ -345,14 +330,18 @@ export function createBibleHubMcpServer(
       annotations: READ_ONLY_ANNOTATIONS,
     },
     async ({ strongs, limit, offset, book, refresh }) =>
-      runTool(stderr, () =>
-        listOccurrences(strongs, {
-          ...extractCoreOptions(options, refresh),
+      runTool(stderr, async () => {
+        const entry = await listOccurrences(strongs, {
+          ...extractCoreOptions(
+            options,
+            refresh !== undefined ? { refresh } : {},
+          ),
           ...(limit !== undefined ? { limit } : {}),
           ...(offset !== undefined ? { offset } : {}),
           ...(book !== undefined ? { book } : {}),
-        }),
-      ),
+        });
+        return formatMcpConcordanceHelp(entry);
+      }),
   );
 
   return server;

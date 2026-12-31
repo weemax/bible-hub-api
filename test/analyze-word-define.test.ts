@@ -4,6 +4,7 @@ import { decode } from "@toon-format/toon";
 import { runCli } from "../src/cli/index.js";
 import { analyzePassage, isBibleHubError } from "../src/index.js";
 import type { FetchLike } from "../src/core/types.js";
+import { createRecorder } from "./helpers/cli.js";
 import {
   createFixtureFetch,
   createTempCacheDir,
@@ -28,21 +29,6 @@ beforeEach(() => {
 afterEach(() => {
   testCache.cleanup();
 });
-
-function createRecorder() {
-  let stdout = "";
-  let stderr = "";
-  return {
-    stdout: (chunk: string) => {
-      stdout += chunk;
-    },
-    stderr: (chunk: string) => {
-      stderr += chunk;
-    },
-    getStdout: () => stdout,
-    getStderr: () => stderr,
-  };
-}
 
 describe("biblehub analyze --word — NT Greek matching (John 1:1)", () => {
   it('matches "Word", "word", "logos", "Logos", "Λόγος", "λογος", and "ΛΟΓΟΣ" to all 3 G3056 tokens in John 1:1', async () => {
